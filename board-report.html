@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Board Meeting — QuoteFlash Freight</title>
+<style>
+  :root {
+    --ink: #0F1115;
+    --ink-soft: #525C6D;
+    --line: #DCE0E8;
+    --paper: #FFFFFF;
+    --canvas: #F4F5F7;
+    --gold: #F5A623;
+    --dark: #0F1115;
+    --dark-line: #2A2F3A;
+    --dark-ink: #F2F2F0;
+    --dark-ink-soft: #9AA3B2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--canvas);
+    color: var(--ink);
+    line-height: 1.55;
+    padding: 48px 20px 72px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .eyebrow {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 10px;
+  }
+  h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.5px; font-weight: 600; margin-bottom: 22px; }
+  .question {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 22px; margin-bottom: 36px;
+  }
+  .question .q-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px; }
+  .question p { font-size: 15px; }
+  .locks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .lock { font-size: 12px; font-weight: 500; background: #FEF3DC; border: 1px solid #F5D9A0; color: #7A4400; border-radius: 999px; padding: 3px 11px; }
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    padding: 26px 28px; margin-bottom: 18px;
+  }
+  .card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .mono {
+    width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 600; font-size: 15px; letter-spacing: 0.02em;
+  }
+  .m1 { background: #3B6FE0; } .m2 { background: #0A784A; } .m3 { background: #C8351B; }
+  .m4 { background: #6B4FC0; } .m5 { background: #B56700; }
+  .card-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.1px; }
+  .card-head .lens { font-size: 13px; color: var(--ink-soft); }
+  .card p { font-size: 14.5px; color: #23262D; margin-bottom: 10px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card strong { font-weight: 600; }
+  .verdict {
+    background: var(--dark); color: var(--dark-ink); border-radius: 14px;
+    padding: 34px 32px; margin-top: 34px;
+  }
+  .badge {
+    display: inline-block; background: var(--gold); color: #0F1115;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    border-radius: 999px; padding: 5px 14px; margin-bottom: 18px;
+  }
+  .verdict h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.2px; margin-bottom: 18px; }
+  .v-block { margin-bottom: 16px; }
+  .v-block:last-child { margin-bottom: 0; }
+  .v-block p { font-size: 14.5px; color: var(--dark-ink-soft); }
+  .v-block p strong, .v-block li strong { color: var(--dark-ink); font-weight: 600; }
+  .v-block .v-title { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+  .v-block ul { list-style: none; }
+  .v-block li { font-size: 14.5px; color: var(--dark-ink-soft); padding: 7px 0; border-top: 1px solid var(--dark-line); }
+  .v-block li:first-child { border-top: none; padding-top: 0; }
+  .milestones { counter-reset: ms; }
+  .milestones li { counter-increment: ms; }
+  .milestones li::before {
+    content: "M" counter(ms); display: inline-block; min-width: 30px;
+    color: var(--gold); font-weight: 700; font-size: 13px;
+  }
+  .first-move {
+    background: rgba(245, 166, 35, 0.12); border: 1px solid rgba(245, 166, 35, 0.45);
+    border-radius: 10px; padding: 16px 18px; margin-top: 20px;
+  }
+  .first-move .v-title { color: var(--gold); }
+  .first-move p { color: var(--dark-ink); font-size: 15px; }
+  footer { margin-top: 26px; font-size: 12.5px; color: var(--ink-soft); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 640px) {
+    h1 { font-size: 26px; }
+    .card, .verdict { padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Board of Advisers · QuoteFlash Freight</div>
+  <h1>How should we build QuoteFlash?</h1>
+
+  <div class="question">
+    <div class="q-label">The question put to the board</div>
+    <p>Convene five advisers to build the agentic web desk for spot freight quoting — after three rounds of interview to reach shared understanding with the founder.</p>
+    <div class="locks">
+      <span class="lock">All 8 screens · both themes</span>
+      <span class="lock">Real Supabase + Auth + RLS day one</span>
+      <span class="lock">Gemini primary + OpenRouter fallback</span>
+      <span class="lock">LLM keys added at deploy</span>
+      <span class="lock">Vercel early</span>
+      <span class="lock">Your mockups as design system</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="mono m1">MP</div>
+      <div><h2>Matt Pocock</h2><div class="lens">TypeScript contracts &amp; deep interfaces</div></div>
+    </div>
+    <p>The only decision that matters today is the shape of one type. Everything you listed — eight screens, RLS, two LLM providers — is downstream of <strong>RfqDraft</strong>. Define it once with zod: origin, destination, equipment, pickup date, weight, pallets, each as <strong>{ value, confidence, source: 'email' | 'history' | 'manual' }</strong>, behind a discriminated union so a draft with blocking gaps <em>cannot reach the pricing function</em>. If the pricing engine can accept a missing pickup date, you've already built the bug the JTBD story is about.</p>
+    <p>Two pushbacks. First: the browser talks to Supabase with the anon key and <strong>real RLS</strong>, or RLS is decoration — a service-role key on the server means you'll never notice a policy is wrong until a real tenant exists. Second: "key at deploy" is only safe if the extraction route is typed against a provider interface <em>now</em>, with Gemini and OpenRouter as two adapters behind it, so adding keys later changes zero call sites. Small interface, two adapters: that's a real seam, not a hypothetical one.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="mono m2">TT</div>
+      <div><h2>Tech With Tim</h2><div class="lens">Shipping pragmatism</div></div>
+    </div>
+    <p>Honestly? Eight screens, auth, two providers and Vercel on day one is how projects die — I've watched it happen in every bloated tutorial repo I've built. You've chosen the scope, fine, but scope only kills you when the <strong>order</strong> is wrong. So: build one load end to end first. Paste the sample email, extract it, price it, draft the quote. No queue, no CSV import, no stress test. That one path will expose most of your real problems — date parsing, the confidence threshold, whether Supabase auth survives a server component — while the surface area is still one screen.</p>
+    <p>Then add screens around a working spine. And write the seed script on day one: two brokerages, a handful of lane rates, the sample RFQ. Demo data isn't a nicety — it's how you develop without waiting on anything.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="mono m3">BT</div>
+      <div><h2>Brad Traversy</h2><div class="lens">Web fundamentals, plain and simple</div></div>
+    </div>
+    <p>Keep it plain. The mockups are already good — don't rewrite them into some state-management cathedral. Server components for pages that read data, one client component per interactive widget, a components folder that mirrors your screens, and Supabase's own auth helpers instead of hand-rolling session logic. No Redux, no global store, no clever abstraction layer for what is fundamentally a CRUD app.</p>
+    <p>My worry is the opposite of Tim's: you might over-engineer before you've under-built. Get the five core pages rendering with real rows from Supabase, wire the buttons that matter — Extract, Calculate, Approve &amp; Copy — and let the landing page and the CSV mapper come last, because they're the two screens with no unknowns in them. A landing page is a landing page.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="mono m4">AK</div>
+      <div><h2>Andrej Karpathy</h2><div class="lens">LLM pipelines &amp; agentic systems</div></div>
+    </div>
+    <p>Let me push on the word "agentic." This product should <strong>not</strong> be an agent. There's no loop, no tool-picking, no autonomy — and that's exactly why it can be trusted. It's a pipeline with two stochastic joints: parse the RFQ, draft the prose. Everything between is deterministic code. The LLM never touches a number; it returns JSON against a schema with per-field confidence, your TypeScript prices it, and the draft email can only quote the locked figures. The moment the model can edit a rate, "no hallucinated pricing" becomes marketing rather than architecture.</p>
+    <p>On Gemini-primary / OpenRouter-fallback: two adapters behind one interface is right, but a <strong>silent failover is a trap</strong> — if the fallback parses worse, you won't notice until a rep quotes a load with the wrong zip. Log which provider served every extraction and treat failover as a degraded mode, not parity. And build the eval set before the prompt: twenty messy RFQs with labeled fields, run on every change. The prompt is a hypothesis; the eval is the product.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="mono m5">AN</div>
+      <div><h2>Andrew Ng</h2><div class="lens">ML discipline &amp; data-centric AI</div></div>
+    </div>
+    <p>I'll take the measurement side. You've made three commitments today — all eight screens, real auth, two providers — and none of them has a number attached. Before writing prompts, define three metrics: <strong>field-level extraction accuracy</strong> on a labeled set, <strong>percentage of quotes requiring manual edit</strong> after AI pricing, and <strong>time from paste to copyable draft</strong>. If you can't measure those weekly, you're doing model-centric tweaking in the dark; the data-centric move is a fixed, hand-labeled eval set treated as ground truth and improved first.</p>
+    <p>On dual providers: measure each one separately on the same eval set before enabling failover, or you'll average two different accuracies into one unexplained number. On the scope, I'll disagree with my fellow advisers: shipping the whole system is fine <em>if each milestone has an exit metric</em>. Error analysis beats error prevention — once you have real extractions, categorize every failure (date formats, zip codes, equipment synonyms) and fix the top two categories each week. That cadence, not the screen count, decides whether this ships.</p>
+  </div>
+
+  <div class="verdict">
+    <span class="badge">Chairman's verdict</span>
+    <h3>Fix the order, keep the scope.</h3>
+
+    <div class="v-block">
+      <span class="v-title">Where the board agrees</span>
+      <ul>
+        <li><strong>One zod RFQ contract</strong> threads extraction → pricing → database → UI. Pocock, Karpathy and Ng converged on this independently — the highest-confidence signal in the room.</li>
+        <li><strong>Pricing math is hermetically sealed from the LLM.</strong> This is the product's trust claim, not an implementation detail.</li>
+        <li><strong>Vertical slices, not horizontal layers.</strong> Tim and Brad argued this from opposite directions and landed in the same place.</li>
+        <li><strong>A labeled eval set exists before prompt tuning</strong> — Karpathy and Ng, separately.</li>
+      </ul>
+    </div>
+
+    <div class="v-block">
+      <span class="v-title">Where the board clashes</span>
+      <ul>
+        <li><strong>Scope:</strong> Tim and Brad would cut or defer screens. Overruled — the founder chose all eight; the compromise is ordering, not trimming.</li>
+        <li><strong>RLS posture:</strong> Pocock wants the browser on the anon key so policies are exercised for real; Brad would quietly server-side it for speed. Pocock wins: RLS is a day-one requirement, and untested policies are fictional.</li>
+        <li><strong>Local vs hosted loop:</strong> Tim wants local-first; the founder chose Vercel early. Resolved for Vercel — provided every milestone lands as a deployable preview.</li>
+      </ul>
+    </div>
+
+    <div class="v-block">
+      <span class="v-title">Blind spot</span>
+      <ul>
+        <li><strong>The pricing-rules schema is too thin.</strong> The mockups model rules as four scalars; real desks need rules scoped by equipment and lane class. Get this wrong and both the Pricing Rules screen and the engine contort later.</li>
+        <li><strong>The sign-up screen doesn't exist</strong> in any mockup, yet auth is day-one. Design it now rather than improvising mid-build.</li>
+        <li><strong>The light theme doubles the CSS surface.</strong> If tokens aren't theme-switched from commit one, light mode becomes a rewrite instead of a toggle.</li>
+      </ul>
+    </div>
+
+    <div class="v-block">
+      <span class="v-title">The recommendation</span>
+      <ul class="milestones">
+        <li><strong>Contracts &amp; foundation:</strong> zod RFQ contract, Supabase schema with RLS, auth skeleton, theme tokens.</li>
+        <li><strong>One load end to end:</strong> intake → extraction (provider seam) → pricing → quote draft, live on a Vercel preview.</li>
+        <li><strong>The desk:</strong> queue with realtime, extraction review, missing-info chaser, approval flow.</li>
+        <li><strong>The data tools:</strong> pricing-rules UI, CSV import with column mapping, customers.</li>
+        <li><strong>The front door:</strong> stress-test landing page, theme parity, eval harness wired to the extraction route.</li>
+      </ul>
+      <p style="margin-top:10px;">Every milestone exits with something clickable. Nothing waits for everything.</p>
+    </div>
+
+    <div class="first-move">
+      <span class="v-title">First move</span>
+      <p>Provision the Supabase project and land the schema + RLS migration — every screen, policy and seed row reads from it, and it is the one piece that cannot be faked later.</p>
+    </div>
+  </div>
+
+  <footer>
+    <span>Board of Advisers · QuoteFlash Freight · 18 Dec 2026</span>
+    <span>Pocock · Traversy · Karpathy · Ng · Tech With Tim</span>
+  </footer>
+
+</div>
+</body>
+</html>

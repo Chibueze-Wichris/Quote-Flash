@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes qf-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.qf-indeterminate {
+  animation: qf-indeterminate 1.4s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------
+   QuoteFlash tokens — dark theme is the default (matches DeskQueue),
+   light theme swaps the same variables via [data-theme="light"].
+   Values are RGB triplets so Tailwind opacity modifiers work.
+------------------------------------------------------------------- */
+:root {
+  --color-primary: 245 166 35;
+  --color-on-primary: 15 17 21;
+  --color-primary-container: 46 34 17;
+  --color-on-primary-container: 255 221 180;
+  --color-surface: 15 17 21;
+  --color-surface-container-lowest: 11 13 16;
+  --color-surface-container: 23 26 33;
+  --color-surface-container-high: 31 36 46;
+  --color-on-surface: 242 242 240;
+  --color-on-surface-variant: 154 163 178;
+  --color-outline: 42 47 58;
+  --color-outline-variant: 58 65 80;
+  --color-success: 61 220 151;
+  --color-on-success: 15 17 21;
+  --color-success-container: 16 43 33;
+  --color-on-success-container: 61 220 151;
+  --color-warning: 255 107 74;
+  --color-on-warning: 15 17 21;
+  --color-warning-container: 47 25 21;
+  --color-on-warning-container: 255 107 74;
+  --color-error: 255 107 74;
+  --color-on-error: 15 17 21;
+  --color-error-container: 47 25 21;
+  --color-on-error-container: 255 107 74;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --color-primary: 181 103 0;
+  --color-on-primary: 14 14 14;
+  --color-primary-container: 254 243 220;
+  --color-on-primary-container: 122 68 0;
+  --color-surface: 244 245 247;
+  --color-surface-container-lowest: 255 255 255;
+  --color-surface-container: 255 255 255;
+  --color-surface-container-high: 234 236 239;
+  --color-on-surface: 15 17 21;
+  --color-on-surface-variant: 82 92 109;
+  --color-outline: 220 224 232;
+  --color-outline-variant: 184 192 204;
+  --color-success: 10 120 74;
+  --color-on-success: 255 255 255;
+  --color-success-container: 230 247 239;
+  --color-on-success-container: 10 107 66;
+  --color-warning: 200 53 27;
+  --color-on-warning: 255 255 255;
+  --color-warning-container: 253 236 232;
+  --color-on-warning-container: 181 43 18;
+  --color-error: 200 53 27;
+  --color-on-error: 255 255 255;
+  --color-error-container: 253 236 232;
+  --color-on-error-container: 181 43 18;
+  color-scheme: light;
+}
+
+/* Material Symbols helper (from mockups) */
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------
+   Public landing palette (Product Landing mockups) — maximum contrast.
+   Dark is the default; [data-theme="light"] swaps in the light hexes.
+   Unique --lp-* prefix keeps these separate from the desk --color-* tokens.
+------------------------------------------------------------------- */
+:root {
+  --lp-bg: #000000;
+  --lp-fg: #ffffff;
+  --lp-sub: #d4dae3;
+  --lp-border: #5a6478;
+  --lp-border-strong: #7c879b;
+  --lp-panel: #0e1015;
+  --lp-inset: #000000;
+  --lp-band: #0e1015;
+  --lp-accent: #ffb732;
+  --lp-accent-deep: #ffb732;
+  --lp-on-accent: #000000;
+  --lp-accent-border: transparent;
+  --lp-success: #4ae8a6;
+  --lp-success-bg: #0b2e20;
+  --lp-success-fg: #7af4be;
+  --lp-btn2-hover-border: #ffffff;
+  --lp-btn2-hover-bg: transparent;
+  --lp-band-btn-hover-border: #ffffff;
+  --lp-band-btn-hover-bg: #000000;
+}
+
+[data-theme="light"] {
+  --lp-bg: #ffffff;
+  --lp-fg: #000000;
+  --lp-sub: #262d38;
+  --lp-border: #1f242d;
+  --lp-border-strong: #1f242d;
+  --lp-panel: #ffffff;
+  --lp-inset: #f5f7fa;
+  --lp-band: #f5f7fa;
+  --lp-accent: #ffb020;
+  --lp-accent-deep: #6e3b00;
+  --lp-on-accent: #000000;
+  --lp-accent-border: #000000;
+  --lp-success: #055c37;
+  --lp-success-bg: #e6f7ef;
+  --lp-success-fg: #044d2e;
+  --lp-btn2-hover-border: #1f242d;
+  --lp-btn2-hover-bg: #f5f7fa;
+  --lp-band-btn-hover-border: #1f242d;
+  --lp-band-btn-hover-bg: #eaecef;
+}
+
+/* FAQ accordion (native <details>) — mockup-style chevron, no JS needed */
+.faq-item summary {
+  list-style: none;
+  cursor: pointer;
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item summary::marker {
+  content: "";
+}
+.faq-chevron {
+  transition: transform 150ms ease-out;
+}
+.faq-item[open] .faq-chevron {
+  transform: rotate(90deg);
+}
