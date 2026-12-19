@@ -1,0 +1,2026 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a1216" />
+<title>The Loop · the agent game you can finish in a queue</title>
+<style>
+  :root{
+    --bg:#150f3d; --bg2:#1d1550;
+    --card:#fffdf7; --card2:#fff6e5; --ink:#26243a; --ink2:#5b5875; --muted:#8d89a8;
+    --line:#e6e1f2; --edge:#2a2150;
+    --green:#58cc02; --green-d:#3f9a00; --green-soft:#e8f9d8;
+    --amber:#ffc800; --amber-d:#d9a400; --amber-soft:#fff4cc;
+    --coral:#ff4b4b; --coral-d:#d13333; --coral-soft:#ffe1e1;
+    --sky:#1cb0f6; --sky-d:#0d87c4; --sky-soft:#ddf3ff;
+    --grape:#ce82ff; --grape-d:#a45ed6; --grape-soft:#f4e6ff;
+    --white:#fff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,sans-serif;
+    --pop:cubic-bezier(.34,1.56,.64,1);
+    --ease:cubic-bezier(.23,1,.32,1);
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(90% 50% at 15% 0%,rgba(206,130,255,.35),transparent 60%),
+      radial-gradient(80% 45% at 90% 8%,rgba(28,176,246,.28),transparent 60%),
+      radial-gradient(90% 40% at 50% 100%,rgba(88,204,2,.16),transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 55%);
+    background-attachment:fixed;
+    color:var(--white);font:16px/1.55 var(--sans);-webkit-text-size-adjust:100%;
+    overscroll-behavior-y:none;
+  }
+  ::selection{background:var(--amber);color:#2a2000}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:8px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  .shell{position:relative;max-width:560px;margin:0 auto;min-height:100svh;display:flex;flex-direction:column}
+  @media (min-width:900px){
+    .shell{border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08);background:rgba(12,8,34,.35)}
+  }
+
+  /* ---------- top bar ---------- */
+  .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;
+    padding:calc(8px + var(--safe-t)) 12px 8px;background:rgba(21,15,61,.86);backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(255,255,255,.08)}
+  .chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;
+    background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.14);
+    font-family:var(--mono);font-size:13.5px;color:#fff}
+  .chip b{font-weight:800}
+  .flame{width:15px;height:17px;background:linear-gradient(180deg,#ffd54a,#ff8a00);
+    clip-path:polygon(50% 0,78% 34%,88% 62%,66% 100%,34% 100%,12% 62%,24% 32%)}
+  .chip.cold .flame{background:#5b5875}
+  .grow{flex:1}
+  .iconbtn{width:40px;height:40px;display:grid;place-items:center;border-radius:14px;border:2px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.08);color:#fff;font:inherit;cursor:pointer;flex:0 0 auto;transition:transform .1s var(--ease)}
+  .iconbtn:active{transform:scale(.92)}
+  .iconbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+
+  /* ---------- map ---------- */
+  .map{padding:8px 14px calc(112px + var(--safe-b));position:relative;z-index:1}
+  .maphead{padding:14px 4px 4px}
+  .maphead h1{margin:0;font-size:30px;line-height:1.05;letter-spacing:-.035em;font-weight:850;color:#fff}
+  .maphead p{margin:7px 0 0;font-size:14px;color:rgba(255,255,255,.72);max-width:32ch}
+  .goals{display:flex;gap:9px;margin-top:14px}
+  .goal{flex:1;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.13);border-radius:18px;padding:10px 12px}
+  .goal .k{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:800}
+  .goal .v{font-family:var(--mono);font-size:17px;color:#fff;margin-top:3px;font-weight:700}
+  .goal.done{background:rgba(88,204,2,.22);border-color:rgba(88,204,2,.6)}
+  .goal.done .v{color:#c8ff9b}
+
+  .path{position:relative;margin-top:20px;padding-bottom:6px}
+  .path::before{content:"";position:absolute;left:33px;top:14px;bottom:14px;width:3px;border-radius:3px;
+    background:repeating-linear-gradient(180deg,rgba(255,255,255,.22) 0 7px,transparent 7px 16px)}
+  .stop{position:relative;display:grid;grid-template-columns:66px 1fr;gap:13px;align-items:center;width:100%;text-align:left;
+    background:none;border:0;padding:9px 2px;margin:0;font:inherit;color:inherit;cursor:pointer;transition:transform .12s var(--ease)}
+  .stop:active{transform:scale(.985)}
+  .stop[disabled]{cursor:default;opacity:.45}
+  .dot{position:relative;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;
+    background:#2a2150;border:3px solid rgba(255,255,255,.18);font-family:var(--mono);font-size:12.5px;color:rgba(255,255,255,.7);
+    box-shadow:0 5px 0 rgba(0,0,0,.32)}
+  .stop.done .dot{background:linear-gradient(180deg,#7ae02a,var(--green));border-color:var(--green-d);color:#123500;font-weight:800}
+  .stop.now .dot{background:linear-gradient(180deg,#ffe066,var(--amber));border-color:var(--amber-d);color:#3a2c00;font-weight:800;
+    animation:bounce 1.8s var(--ease) infinite}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .stop.now .dot::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(255,200,0,.45);animation:ring 1.8s ease-out infinite}
+  @keyframes ring{0%{transform:scale(.9);opacity:.7}70%{transform:scale(1.25);opacity:0}100%{opacity:0}}
+  .stop-meta b{display:block;font-size:16px;color:#fff;font-weight:800;letter-spacing:-.015em}
+  .stop-meta span{display:block;font-size:12.5px;color:rgba(255,255,255,.55);margin-top:1px}
+  .stars{display:flex;gap:3px;margin-top:5px}
+  .stars i{width:14px;height:14px;background:rgba(255,255,255,.16);
+    clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+  .stars i.on{background:var(--amber)}
+  .stop.final{grid-template-columns:1fr;padding:16px;border-radius:22px;margin-top:18px;
+    background:linear-gradient(150deg,rgba(255,200,0,.24),rgba(206,130,255,.24));border:3px solid rgba(255,255,255,.22)}
+  .stop.final .dot{display:none}
+  .stop.final .stop-meta b{font-size:20px;color:#fff}
+  .badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:#3a2c00;background:var(--amber);border-radius:999px;padding:3px 9px;margin-bottom:7px;font-weight:800}
+
+  /* ---------- dock / cta ---------- */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:18;padding:10px 14px calc(10px + var(--safe-b));
+    background:linear-gradient(180deg,rgba(21,15,61,0),rgba(21,15,61,.95) 38%);pointer-events:none}
+  .dock .in{max-width:560px;margin:0 auto;pointer-events:auto}
+  .cta{width:100%;min-height:58px;border-radius:18px;border:0;background:var(--green);color:#fff;font:inherit;font-size:16.5px;
+    font-weight:850;letter-spacing:.01em;cursor:pointer;box-shadow:0 5px 0 var(--green-d);transition:transform .08s var(--ease),box-shadow .08s var(--ease)}
+  .cta:active{transform:translateY(4px);box-shadow:0 1px 0 var(--green-d)}
+  .cta.amber{background:var(--amber);color:#3a2c00;box-shadow:0 5px 0 var(--amber-d)}
+  .cta.amber:active{box-shadow:0 1px 0 var(--amber-d)}
+  .cta:disabled{opacity:.5;box-shadow:none;transform:none}
+
+  /* ---------- level ---------- */
+  .level{position:relative;z-index:1}
+  .levelbar{position:sticky;top:0;z-index:19;display:flex;align-items:center;gap:10px;
+    padding:calc(8px + var(--safe-t)) 12px 8px;background:rgba(21,15,61,.9);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08)}
+  .levelbar .nm{font-size:13.5px;color:#fff;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .levelbar .tm{margin-left:auto;font-family:var(--mono);font-size:13px;color:#9ef07a;font-weight:700}
+  .levelbar .tm.over{color:var(--amber)}
+
+  /* ---------- intro ---------- */
+  .intro{position:relative;overflow:hidden;background:#120c33}
+  .intro-art{position:absolute;inset:0;overflow:hidden}
+  .art-in{position:absolute;inset:0}
+  .intro-text{position:relative;z-index:2;max-width:460px;margin:0 auto;padding:calc(52px + var(--safe-t)) 20px 30px}
+  .intro .k{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:#3a2c00;background:var(--amber);border-radius:999px;padding:4px 10px;font-weight:800}
+  .intro h2{margin:10px 0 12px;font-size:clamp(26px,7.4vw,34px);line-height:1.05;letter-spacing:-.035em;color:#fff;font-weight:850;text-wrap:balance}
+  .intro p{font-size:15.5px;color:rgba(255,255,255,.82);margin:0 0 11px;max-width:44ch}
+  .intro h3{color:#fff;font-size:17px;margin:18px 0 6px;font-weight:800;letter-spacing:-.01em}
+  .intro .say{position:relative;font-size:19px;color:#fff;line-height:1.35;font-weight:750;letter-spacing:-.015em;
+    background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.16);border-radius:18px;padding:14px 16px;margin:16px 0}
+  .intro .say b{color:var(--amber)}
+  .intro .why{font-size:13px;color:rgba(255,255,255,.6);border-top:1px solid rgba(255,255,255,.14);padding-top:10px;margin-top:14px}
+  .intro .why b{color:var(--amber)}
+  .skip{display:inline-flex;align-items:center;gap:6px;margin-top:16px;background:rgba(255,255,255,.12);
+    border:2px solid rgba(255,255,255,.18);color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:10px 16px;border-radius:999px;cursor:pointer}
+  .skip:active{transform:scale(.97)}
+
+  /* sunrise dock scene */
+  .sky{position:absolute;inset:0;background:linear-gradient(180deg,#3b2a8f 0%,#7b4ec9 38%,#ff7a6b 72%,#ffb95e 100%)}
+  .sun{position:absolute;left:50%;bottom:30%;width:120px;height:120px;margin-left:-60px;border-radius:50%;
+    background:radial-gradient(circle,#fff3c4,#ffcf5c 60%,rgba(255,207,92,0) 72%);filter:blur(1px);
+    transform:translateY(calc(var(--p,0) * -18px))}
+  .dockart{position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(180deg,#3c2a63,#221640)}
+  .dockart::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#ffb454,#ff7a6b,#ce82ff)}
+  .crate{position:absolute;bottom:14%;border-radius:6px;box-shadow:0 6px 0 rgba(0,0,0,.18);will-change:transform}
+  .crate.a{left:7%;width:56px;height:42px;background:linear-gradient(160deg,#e0a75a,#b8792f);transform:translateY(calc(var(--p,0) * -26px))}
+  .crate.b{left:23%;width:38px;height:28px;background:linear-gradient(160deg,#f0bd74,#c1863a);transform:translateY(calc(var(--p,0) * -12px))}
+  .crate.c{right:9%;width:66px;height:50px;background:linear-gradient(160deg,#d99a4c,#a86b22);transform:translateY(calc(var(--p,0) * -34px))}
+
+  /* ---------- paper ---------- */
+  .doc{background:var(--card);color:var(--ink);border-radius:16px;padding:14px;margin:14px 0;
+    font-family:var(--mono);font-size:11.5px;line-height:1.55;box-shadow:0 5px 0 rgba(0,0,0,.22);overflow-x:auto;border:2px solid #efe7d6}
+  .doc-h{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid var(--line);padding-bottom:6px;margin-bottom:7px;
+    font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .doc-t{font-size:12px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:800}
+  .doc table{width:100%;border-collapse:collapse;font-size:11.5px}
+  .doc td,.doc th{padding:3px 6px 3px 0;text-align:left;vertical-align:top}
+  .doc th{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--line)}
+  .doc .r{text-align:right;padding-right:0}
+  .doc .tot{border-top:2px solid var(--line);font-weight:700}
+  .doc .small{font-size:10.5px;color:#6d6a80;line-height:1.5}
+  .doc .hl{background:var(--amber-soft);padding:0 3px;border-radius:3px}
+
+  /* ---------- board ---------- */
+  .board{padding:20px 14px calc(150px + var(--safe-b));background:linear-gradient(180deg,#0f0a2b,#150f3d);
+    border-top-left-radius:26px;border-top-right-radius:26px;margin-top:-18px;position:relative;z-index:2}
+  .board-in{max-width:460px;margin:0 auto}
+  .pips{display:flex;gap:5px;margin-bottom:16px}
+  .pips i{height:6px;flex:1;border-radius:99px;background:rgba(255,255,255,.14)}
+  .pips i.on{background:var(--green)}
+  .pips i.bad{background:var(--coral)}
+  .pq{font-size:20px;line-height:1.32;letter-spacing:-.015em;color:#fff;margin:0 0 16px;font-weight:800;text-wrap:pretty}
+
+  /* ===== widget: options (fallback) ===== */
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-size:15.5px;line-height:1.4;font-weight:600;
+    background:var(--card);border:2px solid #e9e3f6;border-bottom-width:4px;border-radius:16px;color:var(--ink);padding:14px;
+    min-height:58px;cursor:pointer;transition:transform .08s var(--ease)}
+  .opt .ltr{flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:var(--sky-soft);
+    border:2px solid #cfeafd;font-family:var(--mono);font-size:11.5px;color:var(--sky-d);font-weight:800}
+  .opt:active{transform:translateY(2px)}
+  .opt.right{background:var(--green-soft);border-color:var(--green)}
+  .opt.right .ltr{background:var(--green);border-color:var(--green-d);color:#fff}
+  .opt.wrong{background:var(--coral-soft);border-color:var(--coral)}
+  .opt.wrong .ltr{background:var(--coral);border-color:var(--coral-d);color:#fff}
+  .opt.dim{opacity:.45}
+
+  /* ===== widget: numeric ===== */
+  .numrow{display:flex;gap:8px;align-items:center}
+  .numrow .pre{font-family:var(--mono);font-size:26px;color:rgba(255,255,255,.7);font-weight:800}
+  input.inp{flex:1;font-family:var(--mono);font-size:24px;font-weight:700;background:var(--card);border:2px solid #e9e3f6;border-bottom-width:4px;
+    color:var(--ink);border-radius:16px;padding:12px 14px;min-height:58px;font-variant-numeric:tabular-nums}
+  input.inp:focus{outline:none;border-color:var(--sky)}
+  input.inp.right{border-color:var(--green);background:var(--green-soft)}
+  input.inp.wrong{border-color:var(--coral);background:var(--coral-soft)}
+
+  /* ===== widget: lever ===== */
+  .leverwrap{padding:6px 0 0}
+  .lever{position:relative;height:64px;margin:4px 6px 0;touch-action:none}
+  .lever-track{position:absolute;left:0;right:0;top:26px;height:14px;border-radius:99px;background:rgba(255,255,255,.16);
+    border:2px solid rgba(255,255,255,.14)}
+  .lever-fill{position:absolute;left:0;top:26px;height:14px;border-radius:99px;background:linear-gradient(90deg,var(--sky),var(--grape));transition:width .12s var(--ease)}
+  .lever-knob{position:absolute;top:12px;width:42px;height:42px;margin-left:-21px;border-radius:50%;border:3px solid #fff;
+    background:linear-gradient(180deg,#ffe066,var(--amber));box-shadow:0 4px 0 var(--amber-d),0 10px 20px rgba(0,0,0,.3);
+    cursor:grab;touch-action:none;padding:0}
+  .lever-knob:active{cursor:grabbing}
+  .lever-stops{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .lstop{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid #e9e3f6;border-bottom-width:4px;border-radius:14px;
+    padding:11px 13px;font:inherit;font-size:14px;font-weight:640;color:var(--ink);text-align:left;cursor:pointer;transition:transform .08s var(--ease)}
+  .lstop:active{transform:translateY(2px)}
+  .lstop .pin{width:16px;height:16px;border-radius:50%;border:3px solid #d7d0ea;flex:0 0 auto}
+  .lstop.sel{border-color:var(--amber);background:var(--amber-soft)}
+  .lstop.sel .pin{background:var(--amber);border-color:var(--amber-d)}
+  .lstop.right{border-color:var(--green);background:var(--green-soft)}
+  .lstop.right .pin{background:var(--green);border-color:var(--green-d)}
+  .lstop.wrong{border-color:var(--coral);background:var(--coral-soft)}
+  .lstop.wrong .pin{background:var(--coral);border-color:var(--coral-d)}
+
+  /* ===== widget: drag + bins ===== */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;margin-bottom:14px}
+  .chip2{font:inherit;font-size:13.5px;font-weight:700;line-height:1.3;text-align:left;color:var(--ink);background:var(--card);
+    border:2px solid #e9e3f6;border-bottom-width:4px;border-radius:14px;padding:10px 12px;cursor:grab;max-width:100%;
+    transition:transform .08s var(--ease),box-shadow .12s}
+  .chip2:active{transform:scale(.97)}
+  .chip2.sel{outline:3px solid var(--sky);outline-offset:2px;transform:translateY(-2px)}
+  .chip2.placed{cursor:pointer;border-bottom-width:2px;font-size:13px;padding:8px 10px}
+  .bins{display:flex;flex-direction:column;gap:10px}
+  .bin{background:rgba(255,255,255,.07);border:2px dashed rgba(255,255,255,.28);border-radius:18px;padding:12px;min-height:74px}
+  .bin.hot{border-color:var(--sky);background:rgba(28,176,246,.16)}
+  .bin h4{margin:0 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:800}
+  .bin-items{display:flex;flex-wrap:wrap;gap:8px}
+  .bin.right{border-color:var(--green);border-style:solid;background:rgba(88,204,2,.14)}
+  .bin.wrong{border-color:var(--coral);border-style:solid;background:rgba(255,75,75,.14)}
+
+  /* ===== widget: slider ===== */
+  .slidewrap{padding:8px 4px 0}
+  .slideval{font-family:var(--mono);font-size:34px;font-weight:800;color:#fff;text-align:center;margin-bottom:6px;letter-spacing:-.03em}
+  .sliderange{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:99px;background:rgba(255,255,255,.16);
+    border:2px solid rgba(255,255,255,.14);outline:none;margin:14px 0}
+  .sliderange::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(180deg,#ffe066,var(--amber));
+    border:3px solid #fff;box-shadow:0 4px 0 var(--amber-d);cursor:grab}
+  .sliderange::-moz-range-thumb{width:40px;height:40px;border:3px solid #fff;border-radius:50%;background:linear-gradient(180deg,#ffe066,var(--amber));box-shadow:0 4px 0 var(--amber-d);cursor:grab}
+  .slideends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.55)}
+
+  /* ===== widget: switches ===== */
+  .srows{display:flex;flex-direction:column;gap:10px}
+  .srow{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid #e9e3f6;border-bottom-width:4px;
+    border-radius:16px;padding:12px 14px;font-size:14.5px;font-weight:640;color:var(--ink);cursor:pointer;text-align:left;width:100%;font-family:inherit}
+  .sw{margin-left:auto;width:52px;height:30px;border-radius:99px;background:#ded7ee;position:relative;flex:0 0 auto;transition:background .16s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .16s var(--pop)}
+  .srow.on .sw{background:var(--green)}
+  .srow.on .sw::after{transform:translateX(22px)}
+  .srow.right{border-color:var(--green);background:var(--green-soft)}
+  .srow.wrong{border-color:var(--coral);background:var(--coral-soft)}
+
+  /* ===== widget: fill the blanks ===== */
+  .filltext{font-size:17.5px;line-height:2.15;color:#fff;font-weight:650}
+  .filltext input{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--ink);background:var(--card);
+    border:2px solid #e9e3f6;border-bottom-width:4px;border-radius:12px;padding:6px 10px;width:132px;text-align:center}
+  .filltext input:focus{outline:none;border-color:var(--sky)}
+  .filltext input.right{border-color:var(--green);background:var(--green-soft)}
+  .filltext input.wrong{border-color:var(--coral);background:var(--coral-soft)}
+
+  /* ===== widget: sort ===== */
+  .slots{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+  .slot{display:flex;align-items:center;gap:10px;min-height:52px;border:2px dashed rgba(255,255,255,.28);border-radius:14px;padding:8px 12px}
+  .slot .num{font-family:var(--mono);font-size:12px;color:rgba(255,255,255,.5);font-weight:800}
+  .slot.filled{border-style:solid;border-color:rgba(255,255,255,.2);background:var(--card);color:var(--ink);font-weight:650;font-size:14px}
+  .slot.right{border-color:var(--green);background:var(--green-soft)}
+  .slot.wrong{border-color:var(--coral);background:var(--coral-soft)}
+
+  /* ---------- feedback sheet ---------- */
+  .fb{position:fixed;left:0;right:0;bottom:0;z-index:30;transform:translateY(110%);transition:transform .26s var(--pop);
+    padding:18px 16px calc(16px + var(--safe-b));border-top-left-radius:26px;border-top-right-radius:26px;box-shadow:0 -20px 50px rgba(0,0,0,.35)}
+  .fb.up{transform:translateY(0)}
+  .fb.good{background:#1f7a12}
+  .fb.bad{background:#b83030}
+  .fb .in{max-width:460px;margin:0 auto}
+  .fb .h{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:850;letter-spacing:-.01em;color:#fff}
+  .fb .h .badge2{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:15px}
+  .fb p{margin:8px 0 0;font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.92)}
+  .fb .go{margin-top:14px}
+  .fb .go button{width:100%;min-height:54px;border-radius:16px;border:0;font:inherit;font-size:16px;font-weight:850;cursor:pointer;
+    background:#fff;color:#1a1a2e;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+  .fb .go button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+
+  /* ---------- result ---------- */
+  .result{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:24px;background:rgba(12,8,34,.94);backdrop-filter:blur(6px)}
+  .result.show{display:grid}
+  .res{width:100%;max-width:400px;text-align:center}
+  .res .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.5);font-weight:800}
+  .res h2{margin:10px 0 6px;font-size:32px;line-height:1.05;letter-spacing:-.035em;color:#fff;font-weight:850}
+  .res p{margin:0 auto;font-size:14.5px;color:rgba(255,255,255,.7);max-width:30ch}
+  .bigstars{display:flex;justify-content:center;gap:12px;margin:20px 0 4px}
+  .bigstars i{width:52px;height:52px;background:rgba(255,255,255,.16);
+    clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+    transform:scale(.5) rotate(-18deg);opacity:.4;transition:transform .35s var(--pop),background .3s,opacity .3s}
+  .bigstars i.on{background:var(--amber);opacity:1;transform:scale(1) rotate(0)}
+  .resmeta{display:flex;justify-content:center;gap:16px;margin:16px 0 0;font-family:var(--mono);font-size:12.5px;color:rgba(255,255,255,.55)}
+  .resmeta b{color:#fff}
+  .resbtns{display:grid;gap:10px;margin-top:26px}
+  .resbtns button{min-height:56px;border-radius:16px;font:inherit;font-size:16px;font-weight:850;cursor:pointer;
+    border:2px solid rgba(255,255,255,.2);background:transparent;color:#fff}
+  .resbtns button.primary{background:var(--green);border-color:var(--green-d);box-shadow:0 5px 0 var(--green-d)}
+  .resbtns button.primary:active{transform:translateY(4px);box-shadow:0 1px 0 var(--green-d)}
+
+  /* ---------- set pieces (rebuilt) ---------- */
+  .setpiece{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);border-radius:22px;padding:16px}
+  .readout{text-align:center;margin-bottom:14px}
+  .readout .t{font-family:var(--mono);font-size:44px;line-height:.95;letter-spacing:-.05em;color:#fff;font-weight:800}
+  .readout .s{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-top:8px;font-weight:800}
+  .readout .m{font-family:var(--mono);font-size:32px;color:var(--amber);margin-top:8px;letter-spacing:-.03em;font-weight:800}
+  .capped{display:inline-block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:900;
+    background:var(--amber);color:#3a2c00;border-radius:99px;padding:4px 10px;margin-top:8px;opacity:0;transform:scale(.8);transition:.2s var(--pop)}
+  .capped.on{opacity:1;transform:scale(1)}
+  .track{position:relative;height:96px;margin:4px 0;touch-action:none}
+  .tl{position:absolute;left:0;right:0;top:52px;height:14px;border-radius:99px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.12)}
+  .free{position:absolute;left:0;top:52px;height:14px;width:33.33%;background:rgba(88,204,2,.35);border-radius:99px 0 0 99px;border:2px solid rgba(88,204,2,.5)}
+  .fill{position:absolute;left:33.33%;top:52px;height:14px;background:linear-gradient(90deg,#ffd54a,var(--amber));border-radius:0 99px 99px 0}
+  .fill.capped{background:linear-gradient(90deg,var(--amber),var(--coral))}
+  .capmark{position:absolute;top:40px;height:38px;left:83.33%;border-left:3px dashed var(--coral)}
+  .capmark::after{content:"cap";position:absolute;top:-14px;left:4px;font-family:var(--mono);font-size:9px;color:var(--coral);font-weight:800;letter-spacing:.06em}
+  .handle{position:absolute;top:18px;width:60px;height:78px;margin-left:-30px;background:none;border:0;padding:0;cursor:grab;
+    display:grid;place-items:center;touch-action:none}
+  .handle i{width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#fff,#ffd54a);border:3px solid #fff;
+    box-shadow:0 4px 0 var(--amber-d),0 10px 20px rgba(0,0,0,.3)}
+  .handle b{position:absolute;top:-6px;transform:translateY(-100%);font-family:var(--mono);font-size:12px;color:#3a2c00;
+    background:var(--amber);border-radius:999px;padding:3px 9px;white-space:nowrap;font-weight:800}
+  .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.45);margin-top:4px;font-weight:700}
+
+  .match3{display:grid;grid-template-columns:1fr;gap:8px}
+  .mcol{background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;font-family:var(--mono);font-size:11.5px;
+    border:2px solid #e9e3f6;border-bottom-width:4px}
+  .mcol .mh{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--line);padding-bottom:5px;margin-bottom:6px;font-weight:800}
+  .mrowx{display:flex;justify-content:space-between;gap:8px;padding:4px 0;opacity:.45;transition:.3s;border-bottom:2px dotted var(--line)}
+  .mrowx.on{opacity:1}
+  .mrowx.ok{background:var(--green-soft);border-radius:6px;padding-left:4px}
+  .mrowx.no{background:var(--coral-soft);border-radius:6px;padding-left:4px}
+
+  .inv{background:var(--card);color:var(--ink);border-radius:14px;padding:12px;font-family:var(--mono);font-size:11.5px;margin-top:12px;border:2px solid #e9e3f6}
+  .inv .ih{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--line);padding-bottom:6px;margin-bottom:6px;font-weight:800}
+  .invline{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:2px dotted var(--line)}
+  .invline.torn{opacity:.3;text-decoration:line-through}
+  .invline .x{font-family:var(--sans);font-size:10.5px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;
+    background:var(--coral);border:0;border-bottom:3px solid var(--coral-d);color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+  .invline .x:active{transform:translateY(2px);border-bottom-width:1px}
+  .total{display:flex;justify-content:space-between;padding-top:9px;font-weight:850;font-size:14px;color:var(--ink)}
+
+  /* ---------- sheet ---------- */
+  .sheet{position:fixed;inset:0;z-index:45;display:none;background:rgba(10,6,30,.66);backdrop-filter:blur(4px)}
+  .sheet.open{display:block}
+  .sheet-in{position:absolute;left:0;right:0;bottom:0;max-height:92svh;overflow-y:auto;background:#1a1348;
+    border-top:2px solid rgba(255,255,255,.14);border-radius:26px 26px 0 0;padding:12px 16px calc(24px + var(--safe-b));
+    transform:translateY(100%);transition:transform .28s var(--pop);max-width:560px;margin:0 auto}
+  .sheet.open .sheet-in{transform:translateY(0)}
+  .sheet-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .grab{width:44px;height:5px;border-radius:99px;background:rgba(255,255,255,.22);margin:0 auto 10px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tab{flex:1;min-height:42px;border-radius:14px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);
+    font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .tab.on{background:var(--amber);border-color:var(--amber-d);color:#3a2c00}
+  .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px;color:rgba(255,255,255,.85)}
+  .row .v{margin-left:auto;font-family:var(--mono);font-size:13px;color:#fff;font-weight:700}
+  .row .s{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.45);min-width:44px;font-weight:700}
+  .miss{border-left:4px solid var(--coral);padding:4px 0 4px 12px;margin:12px 0;font-size:13.5px;color:rgba(255,255,255,.85)}
+  .miss b{display:block;color:#fff;font-weight:800}
+  .miss .a{color:#b6f08a;margin-top:5px;font-size:13px}
+
+  /* ---------- toast + juice ---------- */
+  #toast{position:fixed;left:0;right:0;bottom:calc(96px + var(--safe-b));z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  .tst{background:var(--amber);color:#3a2c00;font-family:var(--mono);font-size:12.5px;font-weight:900;padding:8px 14px;border-radius:999px;
+    opacity:0;transform:translateY(8px) scale(.9);transition:.2s var(--pop)}
+  .tst.show{opacity:1;transform:none}
+  .spark{position:fixed;width:8px;height:8px;border-radius:3px;pointer-events:none;z-index:45;animation:fly .7s var(--ease) forwards}
+  @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+  .shake{animation:shake .34s var(--ease)}
+  @keyframes shake{10%,90%{transform:translateX(-3px)}30%,70%{transform:translateX(5px)}50%{transform:translateX(-5px)}}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+    .crate,.sun{transform:none !important}
+  }
+  @media (min-width:480px){
+    .bins{display:grid;grid-template-columns:1fr 1fr}
+    .match3{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (min-width:560px){
+    .pq{font-size:21px}
+    .maphead h1{font-size:34px}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="top" id="top">
+    <div class="chip" id="streakChip" title="Day streak"><span class="flame"></span><b id="streakN">0</b></div>
+    <div class="chip" title="Stars"><span style="color:var(--amber)">★</span><b id="starsN">0</b><span style="color:var(--muted)">/60</span></div>
+    <div class="grow"></div>
+    <button class="iconbtn" id="fileBtn" aria-label="The file">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
+    </button>
+  </header>
+
+  <main class="map" id="map">
+    <div class="maphead">
+      <h1>The Loop</h1>
+      <p>QuoteFlash, from prompt to sent quote. Run it in the time it takes to drink a coffee.</p>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Three stars is every answer right, inside par. Two means one slipped. Replay any station for a cleaner run.</p>
+      <div class="goals">
+        <div class="goal" id="goalToday">
+          <div class="k">today</div>
+          <div class="v" id="goalV">not yet</div>
+        </div>
+        <div class="goal" id="goalGrace">
+          <div class="k">streak grace</div>
+          <div class="v" id="graceV">ready</div>
+        </div>
+      </div>
+    </div>
+    <div class="path" id="path"></div>
+  </main>
+
+  <main class="level" id="level" hidden>
+    <div class="levelbar">
+      <button class="iconbtn" id="backBtn" aria-label="Back to the map">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <span class="nm" id="lvlName"></span>
+      <span class="tm" id="lvlTimer">0:00</span>
+    </div>
+    <div id="levelBody"></div>
+  </main>
+</div>
+
+<div class="dock" id="dock" hidden>
+  <div class="in"><button class="cta" id="cta">Continue</button></div>
+</div>
+
+<div class="fb" id="fb" role="status" aria-live="polite">
+  <div class="in">
+    <div class="h" id="fbH"></div>
+    <p id="fbP"></p>
+    <div class="go"><button id="fbGo">Continue</button></div>
+  </div>
+</div>
+
+<div class="result" id="result" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="res">
+    <div class="bigstars" id="bigstars"><i></i><i></i><i></i></div>
+    <div class="kicker" id="resKicker">station cleared</div>
+    <h2 id="resTitle">Clean sheet.</h2>
+    <p id="resSub"></p>
+    <div class="resmeta" id="resMeta"></div>
+    <div class="resbtns">
+      <button class="primary" id="resNext">Next station</button>
+      <button id="resAgain">Run it again</button>
+      <button id="resMap">Back to the map</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" aria-label="The file">
+  <div class="sheet-in">
+    <div class="grab"></div>
+    <div class="sheet-h">
+      <strong style="color:var(--ink);font-size:15px">The file</strong>
+      <button class="iconbtn" id="sheetClose" style="margin-left:auto" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="stations">Stations</button>
+      <button class="tab" data-tab="tray">Tray <span id="trayN"></span></button>
+      <button class="tab" data-tab="report">Report</button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ===========================================================
+   THE SHIFT · mobile-first
+   map = the night · level = one station · 3 stars = clean and quick
+   =========================================================== */
+
+var COURSE = [
+{
+  id:'w1', track:'wire', title:'The prompt',
+  sub:'What an agent actually is',
+  kicker:'Track A · the wire',
+  teach:[
+    {h:'An agent is a loop, not a chat', p:'QuoteFlash starts with a system prompt, a list of typed tools, and one job: turn this shipper email into an RFQ draft. The model replies — sometimes with text, sometimes with a request to call a tool. Your code answers the request, feeds the result back, and the loop repeats until there is a valid draft or a stop.'},
+    {p:'The <b>system prompt</b> holds the rules. The <b>user message</b> holds the raw email. <b>Tools</b> are functions your code exposes: extract fields, look up lane history, run pricing. The model never runs them — it only asks.'},
+    {say:'The model proposes. The code disposes.'},
+    {p:'Every turn, the model sees the whole window: its earlier answers, the tool results, the rules. That window is the agent\'s entire memory — nothing is carried over between runs.'},
+    {why:'<b>Why this matters:</b> every agent bug you will chase sits in one of three places — what the model saw, what it was allowed to ask for, or what the code did with the answer.'}
+  ],
+  checks:[
+    {t:'pick', q:'The model wants to look up lane history. What actually runs the query?',
+     options:['The model, inside its own runtime','Your TypeScript code, after the model requests the tool','Supabase runs it spontaneously','The browser guesses'], ok:1,
+     why:'Tools are typed functions on your side. The model emits a tool call; your code executes it against Supabase with the user\'s session, then returns the result as a message.'},
+    {t:'pick', q:'Where does the rule "fill only at 85% or higher" live?',
+     options:['In the system prompt, so the model can choose to obey','In code, where the gate cannot be talked out of it','In the tool description only','Nowhere — the model knows'], ok:1,
+     why:'A rule in a prompt is a suggestion with extra steps. The 85% gate lives in TypeScript, so a persuasive email cannot lower it.'},
+    {t:'pick', q:'What ends one run of the loop?',
+     options:['The user gets bored','The draft validates, the stop token fires, or the step limit is hit','The model says goodbye','The clock strikes noon'], ok:1,
+     why:'Three exits, all typed: a valid draft, an explicit stop, or the step limit. A run with no exit is a spinner with a credit card attached.'}
+  ]
+},
+{
+  id:'w2', track:'wire', title:'Tool calls',
+  sub:'Who executes, who reads, who decides',
+  kicker:'Track A · the wire',
+  teach:[
+    {p:'A tool call is a request in a fixed shape: a name plus typed arguments. <b>extractRfqFields</b> takes raw email text and returns field triples. A <b>lane lookup</b> takes origin, destination, and equipment and returns rates. You declare the shape; zod validates it.'},
+    {p:'The result goes back into the window as a message. The model reads it the way it reads everything — as text it will pattern-match on next turn.'},
+    {say:'Read, then decide. The code executes, the model interprets, the code checks.'},
+    {p:'That is why tools return typed JSON, not prose: a tool result with known keys can be scored, logged, and diffed. A paragraph cannot.'},
+    {why:'<b>Why this matters:</b> if a tool can return anything, the eval can measure nothing. Typed results are the seams where your scorer hooks in.'}
+  ],
+  checks:[
+    {t:'pick', q:'Split the jobs: what does the model do, and what does your code do?',
+     options:['Model runs SQL; code writes the prompt','Model requests and reads; code executes, validates, and gates','Both run the query and average','Code guesses; model approves'], ok:1,
+     why:'Requests and reads on one side; execution, validation, and permission on the other. The moment they swap, the audit trail disappears.'},
+    {t:'pick', q:'The fuel lookup returns $0.26 per mile for 920 miles. Who multiplies?',
+     options:['The model — it is good at arithmetic','Your code — same input, same output, every time','Nobody — fuel is included','The database trigger'], ok:1,
+     why:'There is no adding machine inside the model. Ordinary code computes 920 × 0.26 = $239.20 every single time, and the log shows the inputs.'},
+    {t:'pick', q:'A tool result contains keys the schema never declared. Where do they go?',
+     options:['Into the draft — extra context helps','Into the log; the schema decides what counts','Straight to the pricing engine','Into the customer email'], ok:1,
+     why:'Unknown keys are noise until a schema says otherwise. The contract is the bouncer; everything else is just text in the window.'}
+  ]
+},
+{
+  id:'w3', track:'wire', title:'The fill rule',
+  sub:'85%, or it asks',
+  kicker:'Track A · the wire',
+  teach:[
+    {p:'Customer history fills gaps — it never overrides them. When the email omits weight and a repeat lane shipped the same product last month, QuoteFlash offers the old number only when the match scores 85% or higher, and it cites the shipment it came from.'},
+    {p:'Below the gate, the field stays <b>blocking</b>. Origin, destination, equipment, pickup date — miss one and the draft is <b>blocked</b>, the RFQ moves to missing_info, and a three-sentence chaser asks the shipper for exactly that field. Nothing else.'},
+    {say:'A cited fill is a shortcut. An uncited fill is a guess wearing a citation\'s coat.'},
+    {p:'This is why every field is a <b>{value, confidence, source}</b> triple: the gate reads confidence, the email shows source, and the eval checks both against the key.'},
+    {why:'<b>Why this matters:</b> one auto-filled weight that was wrong is a truck sent at the wrong rate. The gate exists so that only happens when the evidence is overwhelming.'}
+  ],
+  checks:[
+    {t:'pick', q:'Slide to the lowest confidence that may auto-fill a gap.',
+     options:[], ok:0,
+     why:'85 is the floor. Below it the field stays blocking and the chaser asks — one wrong fill costs more than one extra email.'},
+    {t:'pick', q:'Which of these may fill a blocking gap?',
+     options:['New lane, 0.62 confidence','Repeat lane, 0.91 confidence, cites load MG-2210','Shipper says "about 40k" — 0.70','Weight missing and no history match'], ok:1,
+     why:'Only the cited, high-confidence match fills. Everything else becomes a named gap and a targeted question.'},
+    {t:'pick', q:'A blocking field is missing. What does the rep see?',
+     options:['A priced quote with a footnote','A blocked draft listing the gaps and a drafted chaser','Nothing until the shipper calls','The model\'s best guess'], ok:1,
+     why:'blocked, gaps listed, chaser drafted. The pricing engine is structurally unreachable — assertPricable() throws on a blocked draft.'}
+  ]
+},
+{
+  id:'w4', track:'wire', title:'The contract',
+  sub:'One shape for the whole product',
+  kicker:'Track A · the wire',
+  teach:[
+    {h:'A paragraph cannot be scored', p:'Every extraction lands in <b>RfqDraft</b>: a zod discriminated union on status. <b>blocked</b> requires a non-empty gaps list. <b>ready</b> has no gaps field at all. TypeScript makes "ready with gaps" a state that does not exist.'},
+    {p:'Fields are triples: value, confidence, source. Source is the span in the original email, so the UI can highlight it and the scorer can check it.'},
+    {say:'Ask for fields, not for a paragraph. A paragraph cannot be scored.'},
+    {p:'Validation failures are loud: zod rejects, the run is logged, and the heuristic baseline holds the line while the provider retries. Silent coercion is how "$1,500" ends up in a cents field.'},
+    {why:'<b>Why this matters:</b> one contract means extraction, UI, pricing, and the eval speak the same language. Change the schema and every consumer fails to compile instead of failing quietly.'}
+  ],
+  checks:[
+    {t:'pick', q:'Which of these lives inside the RfqDraft contract?',
+     options:['status: blocked | ready','The model\'s self-confidence paragraph','A summary of the shipper\'s mood','The rep\'s notes'], ok:0,
+     why:'Typed, checkable, versionable. Everything else is decoration the scorer cannot see.'},
+    {t:'pick', q:'The model returns status "ready" while gaps is non-empty. What does the code do?',
+     options:['Trust the status — the model said ready','Reject the draft; the union says ready cannot carry gaps','Fill the gaps with guesses','Send it to pricing with a warning'], ok:1,
+     why:'The discriminated union is the point. Reject loudly, log the run with model and prompt version, retry or fall back to the baseline.'},
+    {t:'pick', q:'Forty runs: the validator catches 3 malformed drafts. How many reached pricing?',
+     options:['40 — the validator is cosmetic','37 — and the 3 are a list with run IDs','0 — it blocks everything','3'], ok:1,
+     why:'37 clean, 3 rejected with evidence. A validator buys you a backlog instead of a mystery.'}
+  ]
+},
+{
+  id:'w5', track:'wire', title:'The seam',
+  sub:'Two providers, one interface',
+  kicker:'Track A · the wire',
+  teach:[
+    {p:'Extraction runs through one typed interface: <b>extract(email) → RfqFields</b>. Behind it, Gemini 2.5 Flash answers first; on error, timeout, or garbage, OpenRouter runs the same call. Keys arrive at deploy time as environment variables — never in the repo.'},
+    {p:'Failover is automatic and <b>logged</b>: every run records the serving provider, latency, and prompt version. If quality moves, you know whether the model moved or your prompt did.'},
+    {say:'Swap the engine, keep the contract. The seam is the product.'},
+    {p:'A provider is a dependency like any other: abstract it behind one interface, pin it in the eval, and never let one vendor\'s quirk leak into the schema.'},
+    {why:'<b>Why this matters:</b> the day a provider changes a tokenizer you want a switch, not a rewrite — and an eval that already knows which provider it measured.'}
+  ],
+  checks:[
+    {t:'pick', q:'Gemini returns a 500 on extraction. What happens next?',
+     options:['The user sees the raw error','OpenRouter runs the same typed call; the log records the serving provider','Retry Gemini forever, silently','The heuristic silently fills in'], ok:1,
+     why:'One interface, automatic failover, explicit logs. A silent heuristic fill would poison the eval — you would never know the LLM stopped answering.'},
+    {t:'pick', q:'Which of these belongs behind the provider seam, not in the pricing engine?',
+     options:['API key from env, retries with backoff, prompt version stamp','The $125 floor','Target margin percentage','The approval threshold'], ok:0,
+     why:'Provider mechanics live behind the seam; money lives in the deterministic engine. Crossing that line is how a fallback starts moving rates.'},
+    {t:'pick', q:'What does every run log about the model?',
+     options:['Serving provider, model id, prompt version','The shipper\'s mood','Nothing — logs are for errors','The rep\'s name'], ok:0,
+     why:'Provider, model, prompt version — the three facts that make a score change attributable instead of mysterious.'}
+  ]
+},
+{
+  id:'w6', track:'wire', title:'Reads, does not price',
+  sub:'The boundary that keeps the money honest',
+  kicker:'Track A · the wire',
+  teach:[
+    {p:'The language model reads: emails, spreadsheets, history rows, drafted replies. The <b>TypeScript engine</b> counts: carrier pay from lane rates, DOE fuel from the fuel table, margin from pricing_rules, the hard $125 floor, the $5,000 approval threshold.'},
+    {say:'Let the model read. Let the code count. Never the other way round.'},
+    {p:'Same inputs, same quote — every time. A number you cannot reproduce is an opinion with a dollar sign on it, and every QuoteFlash quote says so in the footer: <b>Calculated by pricing rules. No AI-generated numbers.</b>'},
+    {p:'The model may draft the email around the number. It may not invent the number, adjust it, or round it "for safety".'},
+    {why:'<b>Why this matters:</b> every bug you will chase here comes from a place where the two got crossed — a cent the model touched, or a rule the model talked the code into bending.'}
+  ],
+  checks:[
+    {t:'pick', q:'Split the work: which job is the model\'s?',
+     options:['Apply 14.5% target margin','Parse "22 pallets, ~42,500 lbs" into typed fields','Enforce the $125 floor','Flag quotes over $5,000'], ok:1,
+     why:'Reading is pattern recognition with no rulebook — the model\'s strongest move. Every arithmetic and threshold job stays in TypeScript.'},
+    {t:'pick', q:'The model suggests "round the quote to $2,500 for simplicity". What does the engine do?',
+     options:['Rounds — it is a small change','Uses the computed $2,480.00; the draft may only quote it','Asks the model again','Adds it as a line item'], ok:1,
+     why:'The draft quotes the computed number verbatim. A "small" round is still the model editing money, and next month it is $50.'},
+    {t:'pick', q:'Carrier pay $1,886.00 plus fuel $239.00. Who computes the cost before margin?',
+     options:['The model, mentally','The deterministic engine — logged, reproducible, identical on rerun','The email parser','The rep'], ok:1,
+     why:'The engine adds in TypeScript: $2,125.00, same result in October and March. The model never sees a calculator because it does not have one.'}
+  ]
+},
+{
+  id:'w7', track:'wire', title:'A person decides',
+  sub:'The approval queue is the flywheel',
+  kicker:'Track A · the wire',
+  teach:[
+    {p:'Nothing leaves without a rep. Drafted replies land in the queue; <b>Approve and Copy</b> puts the final words in a human\'s hands. Quotes over $5,000 route to a manager first.'},
+    {say:'Every human decision is a labelled example you did not have to pay anyone to write.'},
+    {p:'The rep approves, edits, or switches to the chaser. Each press writes <b>quote_feedback</b>: what the machine recommended next to what the person did. When they disagree, you have found the most valuable row in the database.'},
+    {p:'That table is what the learning loop trains on — not scraped reviews, not synthetic data: real decisions from people who own the customer.'},
+    {why:'<b>Why this matters:</b> this is how the product improves without hiring labelers, and why the human in the loop is not a limitation — it is the engine.'}
+  ],
+  checks:[
+    {t:'pick', q:'The draft says $2,480; the rep sends $2,395 after checking a competitor. What just happened?',
+     options:['A mistake to override','A free labelled disagreement','A bug in pricing','Noise to discard'], ok:1,
+     why:'Two informed numbers disagreed. Logged, it becomes training signal; ignored, it becomes the same mistake next week.'},
+    {t:'pick', q:'Why does the app stop at Approve and Copy instead of auto-sending?',
+     options:['Email is unreliable','The person who owns the customer should own the words','Models cannot write letters','It is slower that way'], ok:1,
+     why:'The click is accountability. Removing it makes the product faster and the broker responsible for words nobody read.'},
+    {t:'pick', q:'Which record teaches the system the most?',
+     options:['Machine says $2,480, human sends $2,480','Machine says $2,480, human waives to $2,395','Machine blocks, human blocks','Machine drafts, human copies'], ok:1,
+     why:'Agreement confirms what you already believe. Disagreement tells you where your model of the world is wrong.'}
+  ]
+},
+{
+  id:'w8', track:'wire', title:'When the loop dies',
+  sub:'Timeouts, retries, and the step limit',
+  kicker:'Track A · the wire',
+  teach:[
+    {p:'Agents fail in slow motion: a provider that hangs, a tool that errors, a model that re-asks the same question. Each turn has a timeout; each timeout has a retry budget; the whole run has a step limit — eight turns, then stop.'},
+    {p:'On exhaustion the run fails <b>loudly</b>: status logged, serving provider recorded, the RFQ stays in extracting, and the rep sees a friendly error with Retry and a human-readable reason. Never a spinner until the shipper calls someone else.'},
+    {say:'A stuck agent should fail like a stuck truck — parked, visible, and someone\'s problem immediately.'},
+    {p:'Retries must be idempotent too: re-running extraction must not create a second RFQ. One run, one draft, one row.'},
+    {why:'<b>Why this matters:</b> the difference between a demo and a product is what happens on the bad day — and your eval should include the bad days.'}
+  ],
+  checks:[
+    {t:'pick', q:'Step 8 ends with no valid draft. What does the user see?',
+     options:['An endless spinner','A friendly error with the reason and a Retry button','A blank quote screen','A half-priced quote'], ok:1,
+     why:'Title, plain-language message, Try again — and the RFQ keeps its data. Nothing half-computed ever escapes to a customer.'},
+    {t:'pick', q:'Which operation must NOT silently retry?',
+     options:['Extraction after a timeout','Lane rate lookup','Approve and Send','Reading the queue'], ok:2,
+     why:'Reads are retryable; side effects must be idempotent. Double-sending a quote is how you lose a customer in one click.'},
+    {t:'pick', q:'The step limit exists to stop the loop from…',
+     options:['Hallucinating more per turn','Spinning forever while the provider chills','Costing too much per token','Looking bad in demos'], ok:1,
+     why:'Bounded turns mean bounded time and bounded spend — and a failure you can show a user instead of hiding.'}
+  ]
+},
+{
+  id:'m1', track:'measure', title:'A demo is not an eval',
+  sub:'How you build the answer key',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'A demo shows the agent worked once, on the email you picked, while you watched. An <b>eval</b> shows how often it works, on emails you did not pick, and names what failed.'},
+    {p:'You build it by hand first. Take twenty RFQs you already know, keep the raw emails verbatim, and type the correct values into an <b>answer key</b> — field by field, date by date.'},
+    {doc:'<div class="doc"><div class="doc-h"><span class="doc-t">Golden set · RFQ-4819 case</span><span>key v1</span></div><table><tr><th>field</th><th>expected</th></tr><tr><td>origin</td><td class="r">Chicago, IL 60609</td></tr><tr><td>destination</td><td class="r">Dallas, TX 75201</td></tr><tr><td>equipment</td><td class="r">53\' Reefer</td></tr><tr><td>pickup_date</td><td class="r">2026-03-20</td></tr><tr><td>weight_lbs</td><td class="r">42500</td></tr><tr><td>pallets</td><td class="r">22</td></tr></table><div class="small" style="margin-top:8px">Typed from the original email by hand. The model never writes the key.</div></div>'},
+    {say:'A demo proves it worked once. An eval proves how often, and names what failed.'},
+    {why:'<b>Why this matters:</b> "seems good" and "16 of 18 fields on twenty held emails" are different sentences, and only one of them can be acted on.'}
+  ],
+  checks:[
+    {t:'pick', q:'The key has 18 fields. The scorer finds 2 wrong. How many are right?',
+     options:['18 — close enough','16','2','90%'], ok:1,
+     why:'16 of 18 — a count tells you how many chances are left and which two to read about. A percentage hides the miss list.'},
+    {t:'pick', q:'Where does the answer key come from?',
+     options:['Copied from the app\'s last output','Typed by a person from the original email','Generated by the same model','Imported from the lane table'], ok:1,
+     why:'A key taken from the thing under test scores itself correct by definition. The key is the ground; the machine never writes it.'},
+    {t:'pick', q:'Which set belongs in the eval?',
+     options:['The model\'s summary of each email','Only emails the current prompt was tuned on','Raw emails with hand-typed expected fields','Screenshots of one good run'], ok:2,
+     why:'Verbatim inputs plus hand-typed expectations, including the ugly ones. Everything else measures agreement with yourself.'}
+  ]
+},
+{
+  id:'m2', track:'measure', title:'The baseline',
+  sub:'Beat the heuristic before you tune the model',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'QuoteFlash already ships <b>extractRfqFields()</b> — a key-based regex baseline. No API keys, no network, no cost: city/state pairs, zips, equipment phrases, weight and pallet patterns, relative dates like "Friday".'},
+    {p:'It is deliberately dumb, and it is free. It is also the number every prompt change must beat: if the model cannot beat regex on the golden set, the problem is the prompt, the schema, or the task — not the model\'s mood.'},
+    {say:'A baseline is a floor with a name. Without one, every result is an improvement over nothing.'},
+    {p:'The baseline doubles as the fallback: provider down, heuristic on, status still typed, eval still scores it — you always know exactly how degraded the bad day was.'},
+    {why:'<b>Why this matters:</b> baselines turn "the new model feels better" into "+4 fields on twenty emails".'}
+  ],
+  checks:[
+    {t:'pick', q:'Baseline finds 11 of 18 fields. Gemini finds 15. What did the model actually add?',
+     options:['4 fields — that is the whole case for the model on this set','4 percent','Nothing measurable','15 fields'], ok:0,
+     why:'Four fields, twenty emails, one number you can defend in a meeting. That is what a baseline buys.'},
+    {t:'pick', q:'When should the heuristic run in production?',
+     options:['Never — it is just for tests','When the provider fails, as a typed, logged, degraded fallback','When the email looks easy','Before every model call, to pre-fill'], ok:1,
+     why:'Degraded but typed and logged beats down. The eval scores the fallback path too, so you know what customers got on the bad day.'},
+    {t:'pick', q:'Every prompt change must beat the ___ on the same ___.',
+     options:['model / demo','baseline / golden set','provider / day','regex / hope'], ok:1,
+     why:'Same baseline, same set — otherwise you are comparing weather in two cities and calling it a trend.'}
+  ]
+},
+{
+  id:'m3', track:'measure', title:'Nineteen of twenty-one',
+  sub:'Scoring that names the miss',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'Score per field, per case, to the letter: a pickup date is right only if it matches the key\'s date; a value that matched while its confidence missed the claim is a calibration miss, not a free pass.'},
+    {doc:'<div class="doc"><div class="doc-h"><span class="doc-t">Extraction scorecard · RFQ-4819</span><span>run 14</span></div><table><tr><th>field</th><th class="r">right</th><th class="r">of</th></tr><tr><td>origin / destination</td><td class="r">2</td><td class="r">2</td></tr><tr><td>equipment</td><td class="r">1</td><td class="r">1</td></tr><tr><td>pickup date</td><td class="r">0</td><td class="r">1</td></tr><tr><td>weight / pallets</td><td class="r">2</td><td class="r">2</td></tr><tr><td>special requirements</td><td class="r">1</td><td class="r">1</td></tr></table><div class="small" style="margin-top:8px">Missed: pickup read as 03/21 from "by Friday the 20th" — relative-date rule needs one more anchor.</div></div>'},
+    {p:'Report counts with a miss list: which RFQ, which field, key value, model value. An overall percentage is a verdict with the evidence removed.'},
+    {say:'A score without a miss list is a weather report for a city you cannot find.'},
+    {why:'<b>Why this matters:</b> the miss list IS the backlog. "Relative-date anchors" is a ticket; "82%" is a shrug.'}
+  ],
+  checks:[
+    {t:'pick', q:'Seven fields on RFQ-4819; one is wrong. What do you report?',
+     options:['86%','6 of 7, plus the miss: pickup date','All clear','Re-run until 7 of 7'], ok:1,
+     why:'Six of seven and the named miss — tomorrow\'s run has a target, and a re-run that only succeeds by luck teaches nothing.'},
+    {t:'pick', q:'What three things must every miss record?',
+     options:['The RFQ, the field, and both values','The model\'s feelings','Only the percentage','The time of day'], ok:0,
+     why:'Case, field, key vs model. Enough to reproduce, enough to fix, enough to score again next run.'},
+    {t:'pick', q:'Two prompt versions: 15/18 and 16/18. Which ships?',
+     options:['The 16 — higher is better','Neither yet: check the holdout and the miss list first','Average them','Whichever is cheaper'], ok:1,
+     why:'One field on one set is noise until the held-back cases agree and the misses moved somewhere you wanted them to move.'}
+  ]
+},
+{
+  id:'m4', track:'measure', title:'What 90% means',
+  sub:'Calibration: confidence that tells the truth',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'The extractor claims confidence per field. <b>Calibration</b> asks: of the fields it called 90%, how many were actually right? If 90% claims are right 62% of the time, the gate at 85% is lying to you.'},
+    {p:'Plot it in bins — 50–60, 60–70, … 90–100 — over the golden set. A calibrated extractor\'s bins hug the diagonal; a confident liar\'s curve peels away at the top.'},
+    {say:'Confidence is a promise about the future. The eval is where you check whether you keep it.'},
+    {p:'This is why the gate can be numeric at all: 85% means something only because someone measured what 85% claims are worth.'},
+    {why:'<b>Why this matters:</b> calibrate before you trust the gate — an uncalibrated 0.91 is a vibe with a decimal point.'}
+  ],
+  checks:[
+    {t:'pick', q:'Of 100 fields claimed at 90%, 62 were right. What is the honest confidence for that bin?',
+     options:['90%','62%','76%','It does not matter'], ok:1,
+     why:'62%. The claim said 90, the truth said 62 — and the gate needs the truth, not the claim.'},
+    {t:'pick', q:'Calibration drifts after a provider updates its model. First move?',
+     options:['Raise the gate until it feels safe','Re-measure confidence on the held-out set, then decide the gate','Delete the confidence field','Hard-code 0.95 everywhere'], ok:1,
+     why:'The gate is only as honest as the last calibration. Re-measure on held-out cases, log model and prompt version, and let evidence move the threshold.'},
+    {t:'pick', q:'A calibrated 0.90 should be right about ___ of the time.',
+     options:['100','90','50','Whatever the demo showed'], ok:1,
+     why:'Ninety of a hundred. Calibration is just the claim matching the world — the whole reason confidence is allowed to gate anything.'}
+  ]
+},
+{
+  id:'m5', track:'measure', title:'Crying wolf',
+  sub:'Two ways a gap flag can be wrong',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'Every blocking gap is a claim: this RFQ cannot be priced. <b>Precision</b> asks: of the RFQs you blocked, how many truly needed blocking? <b>Recall</b> asks: of the ones that needed it, how many did you catch?'},
+    {p:'Block everything and you have a chaser factory — reps hate it, shippers hate it, nobody quotes. Block nothing and a missing pickup date sails into pricing, where it becomes a guess with an invoice attached.'},
+    {say:'Products die of noise, not of misses.'},
+    {p:'For QuoteFlash: precision first. A chaser that is usually necessary gets sent; a chaser that is usually wrong gets ignored — and then the real missing date gets ignored with it.'},
+    {why:'<b>Why this matters:</b> tune for the mistake you can live with — one extra question beats one wrong truck.'}
+  ],
+  checks:[
+    {t:'pick', q:'You blocked 10 RFQs; 6 truly could not be priced. What is that a measure of?',
+     options:['Recall','Precision, 6 out of 10','Speed','Nothing useful'], ok:1,
+     why:'Precision looks at what you blocked. Recall would need the total count of truly unpriced RFQs, including the ones you waved through.'},
+    {t:'pick', q:'The gate is too loose — chasers go out for fields pricing never needed. What happens next?',
+     options:['Recall improves somehow','Reps start ignoring the chasers, and the real gap gets missed too','Nothing — emails are free','Precision rises on its own'], ok:1,
+     why:'Attention is the scarce resource. Noise spends it, and once it is spent the good flags are invisible too.'},
+    {t:'pick', q:'Which of these is genuinely blocking?',
+     options:['Pallets missing — the engine prices on weight','Pickup date unreadable — pricing cannot run without it','Shipper phone number missing','Special requirements empty'], ok:1,
+     why:'Origin, destination, equipment, pickup date — the four BLOCKING_FIELDS. Everything else is advisory; the quote can still be honest without it.'}
+  ]
+},
+{
+  id:'m6', track:'measure', title:'The eleventh RFQ',
+  sub:'Overfitting, holdout, and the real exam',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'If you tune the prompt until all twenty golden RFQs are perfect, you have not taught it to read freight emails. You have taught it these twenty freight emails.'},
+    {p:'That is <b>overfitting</b>. The score goes up and the skill does not, and the two feel identical right up until a real inbox arrives.'},
+    {say:'The eleventh RFQ is the real exam, and it was written by someone who has never seen your prompt.'},
+    {p:'The cheap fix is decided before you tune: hold back a few cases and never touch them. If the tuned score is 100 and the holdout is 60, the gap is the diagnosis, and the honest number is 60.'},
+    {why:'<b>Why this matters:</b> every point won on the practice set after that is memory, not skill — and memory does not transfer to a customer.'}
+  ],
+  checks:[
+    {t:'pick', q:'Perfect on twenty tuned RFQs, 60 percent on ten you never touched. The diagnosis is…',
+     options:['Overfitting','A good result','A broken answer key','The model is too small'], ok:0,
+     why:'Skill transfers; memory does not. The 60 is what a customer would experience, and the 100 is what a demo would.'},
+    {t:'pick', q:'What is the cheapest fix?',
+     options:['Buy a bigger model','Hold back cases you never tune on, and report them separately','Tune harder on the twenty','Add more instructions to the prompt'], ok:1,
+     why:'You cannot detect memorising with the set you are memorising. It costs nothing — and it has to be decided before the first tune.'},
+    {t:'pick', q:'Why does the run log record model, prompt version, and set hash?',
+     options:['For tidiness','So a score change can be attributed to one change instead of several at once','Because providers ask','To make the file longer'], ok:1,
+     why:'If three things changed and the score moved, you have learned nothing and cannot reproduce the win.'}
+  ]
+},
+{
+  id:'m7', track:'measure', title:'One change at a time',
+  sub:'Experiment hygiene for prompt work',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'A prompt change is an experiment. Change one thing — the system prompt, the tool description, the schema — then re-run the full golden set and the holdout, and attribute the delta to that one thing.'},
+    {p:'Record the environment: provider, model id, prompt version, temperature, set hash. Two runs that differ in three facts cannot be compared, only guessed at.'},
+    {say:'Change two things and you have two mysteries wearing one number\'s clothes.'},
+    {p:'Keep a run table — even a markdown file counts. Prompt v3, Gemini, 15/18. Prompt v4, Gemini, 17/18. The story writes itself, and it is reproducible.'},
+    {why:'<b>Why this matters:</b> attribution is what turns "we fiddled and it got better" into an engineering record you can defend in six months.'}
+  ],
+  checks:[
+    {t:'pick', q:'Put the experiment in order: prompt change → ??? → ship.',
+     options:['Re-run the golden set and attribute the delta, then decide','Ship and watch production','Ask the model if it feels better','Change the schema too, for luck'], ok:0,
+     why:'One change, one full re-run, one attributed delta — then, and only then, a shipping decision.'},
+    {t:'pick', q:'You changed the prompt AND switched provider; score rose 3. What did you learn?',
+     options:['Nothing attributable — redo with one change at a time','The prompt was great','The provider is better','Ship it'], ok:0,
+     why:'Two variables, one delta, zero knowledge. The re-run costs an hour; the wrong shipping decision costs a quarter.'},
+    {t:'pick', q:'Which facts does every run record?',
+     options:['Provider, model id, prompt version, set hash','The rep on shift','Weather in Chicago','Nothing — scores speak for themselves'], ok:0,
+     why:'The environment around the number. Without it, a score is a rumour with a decimal point.'}
+  ]
+},
+{
+  id:'m8', track:'measure', title:'Pin the model',
+  sub:'Drift, aliases, and upgrades that move the score',
+  kicker:'Track B · the measurement',
+  teach:[
+    {p:'Providers serve models under aliases like "latest" — and update what sits behind them without asking. The eval that passed on Tuesday can fail on Thursday with zero changes on your side.'},
+    {p:'So the eval pins the <b>exact model id</b>, the prompt version, and the set hash. Failover is logged per run, because on a failover day Gemini and OpenRouter are two different exams.'},
+    {say:'An unpinned model is a moving exam hall.'},
+    {p:'Upgrade deliberately: bump the pin, re-run golden plus holdout against the old score, and only then touch the prompt. Two moves, two measurements, in that order.'},
+    {why:'<b>Why this matters:</b> drift is invisible until a customer\'s RFQ is the first to notice. The pin makes the invisible show up in your run table instead.'}
+  ],
+  checks:[
+    {t:'pick', q:'Score drops 5 points with no changes on your side. First move?',
+     options:['Blame the prompt','Pin the exact model id in config and re-baseline before touching prompts','Raise the temperature','Delete the failing cases'], ok:1,
+     why:'Check whether the exam moved before you change the student. Pin, re-baseline, then decide if the prompt needs anything.'},
+    {t:'pick', q:'What must the eval pin, and what may float?',
+     options:['Pin model id, prompt version, set hash; log latency and serving provider as they vary','Pin everything including wall-clock time','Pin nothing — averages smooth it out','Pin the score itself'], ok:0,
+     why:'Inputs pinned, outcomes logged. Latency and serving provider are facts to record, not variables to freeze.'},
+    {t:'pick', q:'When does the eval run?',
+     options:['Once, at launch','On every prompt or model change, before it ships','Monthly, for the dashboard','Only when something breaks'], ok:1,
+     why:'Before it ships — the eval is the gate, not the post-mortem. A regression that reaches production already cost more than the run.'}
+  ]
+},
+{
+  id:'z1', track:'match', title:'The Run',
+  sub:'RFQ-4819, prompt to sent quote',
+  kicker:'Final exercise · RFQ-4819',
+  teach:[
+    {p:'One email from Midwest Cold Storage: Chicago 60609 to Dallas 75201, 53\' Reefer, 22 pallets, ~42,500 lbs, pickup Friday, driver assist. This is the whole packet. The numbers below are the app\'s own hand-checked run.'},
+    {doc:'<div class="doc"><div class="doc-h"><span class="doc-t">Original email · excerpt</span><span>10:41</span></div><div class="small">"Need a reefer out of 60609 to 75201, 22 pallets around 42,500 lbs, frozen at -10F. Pickup Friday the 20th. Driver assist at both ends please — Midwest Cold Storage."</div></div>'},
+    {doc:'<div class="doc"><div class="doc-h"><span class="doc-t">Locked quote · rules v3.2</span><span>engine</span></div><table><tr><th>line</th><th class="r">amount</th></tr><tr><td>Carrier pay (lane 920 mi)</td><td class="r">1,886.00</td></tr><tr><td>Fuel surcharge (0.26/mi)</td><td class="r">239.00</td></tr><tr><td>Gross profit</td><td class="r">355.00</td></tr><tr class="tot"><td>customer quote</td><td class="r">2,480.00</td></tr></table><div class="small" style="margin-top:7px">Floor $125.00 · approval threshold $5,000.00 · +$230.00 above floor.</div></div>'},
+    {say:'Read the packet. Then answer. The agent is not going to do the arithmetic for you — that is the whole point.'}
+  ],
+  checks:[
+    {t:'pick', q:'At what confidence may history auto-fill a gap on this load?',
+     options:['70% — it is a repeat lane','80% — close enough','85% or higher, with a citation','Any confidence, if the customer is old'], ok:2,
+     why:'The gate is 85% and cited, always. A repeat lane makes the fill likely, never automatic.'},
+    {t:'pick', q:'Weight is missing and history scores 0.91 with a citation. What happens?',
+     options:['Fill it — 0.91 clears the gate','Blocked — weight is not a blocking field, so pricing still runs','The rep types it manually first','The model guesses'], ok:1,
+     why:'Origin, destination, equipment, pickup date are the blocking four. Weight is advisory: 0.91 may fill it, and pricing was never blocked by it.'},
+    {t:'pick', q:'Carrier pay $1,886.00 plus fuel $239.00 — type the cost before margin.',
+     options:[], ok:0,
+     why:'$2,125.00, computed by the engine in TypeScript. The model read the two inputs off rows; the code did the adding.'},
+    {t:'pick', q:'Type the gross profit on this quote: $2,480.00 minus $2,125.00.',
+     options:[], ok:0,
+     why:'$355.00 — and the footer can defend it, because no model touched the subtraction.'},
+    {t:'pick', q:'Type how far this quote sits above the $125.00 floor.',
+     options:[], ok:0,
+     why:'$230.00 above floor. The floor is the last word below which the engine refuses to quote without approval.'},
+    {t:'pick', q:'The quote is $2,480.00 with all fields ready. Where does it go?',
+     options:['Manager approval — it is over $5,000','Rep queue — Approve and Copy, all numbers from rules v3.2','Blocked — needs a chaser','Auto-send, the model is confident'], ok:1,
+     why:'Under the $5,000 threshold with a ready draft: straight to the rep for Approve and Copy. Every number in it came from rules, not from a model.'}
+  ]
+}
+];
+
+var LEVELS = [
+  {id:'L1',  time:'0:00', title:'The prompt',            lesson:'w1'},
+  {id:'L2',  time:'0:04', title:'Tool calls',            lesson:'w2'},
+  {id:'L3',  time:'0:08', title:'The gate',              kind:'clock',
+   blurb:'Drag the confidence and watch the fill light up at 85.',
+   intro:[
+     {p:'History fills a gap only when the match scores <b>85% or higher</b>. Below the line the field stays blocking and the chaser asks.'},
+     {p:'Drag the confidence handle up. Watch the meter: blocked until the gate trips, then the citation locks in.'},
+     {say:'Find the line where a guess becomes evidence. That is the whole gate.'}
+   ]},
+  {id:'L4',  time:'0:12', title:'The fill rule',         lesson:'w3'},
+  {id:'L5',  time:'0:16', title:'The contract',          lesson:'w4'},
+  {id:'L6',  time:'0:20', title:'The seam',              lesson:'w5'},
+  {id:'L7',  time:'0:24', title:'Reads, does not price', lesson:'w6'},
+  {id:'L8',  time:'0:28', title:'A person decides',      lesson:'w7'},
+  {id:'L9',  time:'0:31', title:'When the loop dies',    lesson:'w8'},
+  {id:'L10', time:'0:34', title:'A demo is not an eval', lesson:'m1'},
+  {id:'L11', time:'0:37', title:'The baseline',          lesson:'m2'},
+  {id:'L12', time:'0:40', title:'Nineteen of twenty-one',lesson:'m3'},
+  {id:'L13', time:'0:43', title:'What 90% means',        lesson:'m4'},
+  {id:'L14', time:'0:46', title:'Crying wolf',           lesson:'m5'},
+  {id:'L15', time:'0:48', title:'The eleventh RFQ',      lesson:'m6'},
+  {id:'L16', time:'0:50', title:'One change at a time',  lesson:'m7'},
+  {id:'L17', time:'0:52', title:'Pin the model',         lesson:'m8'},
+  {id:'L18', time:'0:53', title:'The Align',             kind:'match',
+   blurb:'Three runs, one field that refuses to line up.',
+   intro:[
+     {p:'Prompt, schema, model output — three columns of one extraction. Align them field by field.'},
+     {p:'Three will lock. One will refuse, and that refusal is the whole gate.'},
+     {say:'The field that will not line up is telling you something. Read it.'}
+   ]},
+  {id:'L19', time:'0:54', title:'The Tear',              kind:'tear',
+   blurb:'Take the drafted quote down to the number the engine computed.',
+   intro:[
+     {p:'The draft totals $2,525.00. Two lines are deterministic. One line was never in the rules.'},
+     {say:'You never argue with a total. Tear the line the model invented.'}
+   ]},
+  {id:'L20', time:'0:55', title:'The Run',               lesson:'z1'}
+];
+
+var KEY = 'mg.shift.app.v1';
+var state = load();
+
+function load(){
+  try{ var raw = localStorage.getItem(KEY); if(raw){ var s = JSON.parse(raw); if(s && s.v===1) return s; } }catch(e){}
+  return {v:1, xp:0, stars:{}, misses:{}, results:{}, streak:0, best:0, lastDay:null, grace:true, dayDone:null, plays:0};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+function $(s,r){ return (r||document).querySelector(s); }
+function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function el(t,c,txt){ var n=document.createElement(t); if(c) n.className=c; if(txt!=null) n.textContent=txt; return n; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lesson(id){ return COURSE.filter(function(l){ return l.id===id; })[0]; }
+function levelById(id){ return LEVELS.filter(function(l){ return l.id===id; })[0]; }
+function money(n){ return '$'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+function announce(m){ var l=$('#live'); if(l) l.textContent=m; }
+function todayKey(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function daysBetween(a,b){
+  var A=new Date(a+'T00:00:00'), B=new Date(b+'T00:00:00');
+  return Math.round((B-A)/86400000);
+}
+function buzz(pattern){ try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){} }
+
+function toast(msg){
+  var t=el('div','tst',msg); $('#toast').appendChild(t);
+  setTimeout(function(){ t.classList.add('show'); },16);
+  setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },240); },1300);
+}
+function sparks(x,y,colour){
+  for(var i=0;i<7;i++){
+    var s=el('i','spark');
+    s.style.left=(x-3)+'px'; s.style.top=(y-3)+'px';
+    s.style.background=colour;
+    var a=Math.random()*Math.PI*2, d=34+Math.random()*46;
+    s.style.setProperty('--dx',(Math.cos(a)*d).toFixed(1)+'px');
+    s.style.setProperty('--dy',(Math.sin(a)*d-18).toFixed(1)+'px');
+    s.style.setProperty('--rot',(Math.random()*360).toFixed(0)+'deg');
+    document.body.appendChild(s);
+    (function(n){ setTimeout(function(){ if(n.parentNode) n.parentNode.removeChild(n); },700); })(s);
+  }
+}
+function totalStars(){ var n=0; for(var k in state.stars) n+=state.stars[k]; return n; }
+function unlockedAt(i){
+  if(i===0) return true;
+  return (state.stars[LEVELS[i-1].id]||0) > 0;
+}
+function currentIndex(){
+  for(var i=0;i<LEVELS.length;i++){ if(!state.stars[LEVELS[i].id]) return i; }
+  return LEVELS.length-1;
+}
+function syncTop(){
+  $('#streakN').textContent = state.streak;
+  $('#starsN').textContent = totalStars();
+  var stale = state.lastDay && daysBetween(state.lastDay, todayKey()) > 1;
+  $('#streakChip').classList.toggle('cold', !!stale && state.streak>0);
+}
+function touchStreak(){
+  var t = todayKey();
+  var res = {changed:false, grace:false};
+  if(state.lastDay === t) return res;
+
+  if(!state.lastDay){ state.streak = 1; }
+  else {
+    var d = daysBetween(state.lastDay, t);
+    if(d === 1){ state.streak += 1; }
+    else if(d === 2 && state.grace){ state.streak += 1; state.grace = false; res.grace = true; }
+    else { state.streak = 1; }
+  }
+  state.lastDay = t;
+  state.dayDone = t;
+  if(state.streak > state.best) state.best = state.streak;
+  if(state.streak > 0 && state.streak % 7 === 0) state.grace = true;
+  res.changed = true;
+  return res;
+}
+
+/* ---------------- map ---------------- */
+function renderMap(){
+  var host = $('#path'); host.innerHTML = '';
+  var cur = currentIndex();
+  LEVELS.forEach(function(lv, i){
+    var stars = state.stars[lv.id] || 0;
+    var open = unlockedAt(i);
+    var b = el('button','stop' + (stars?' done':'') + (open && !stars ? ' now':'') + (i===LEVELS.length-1?' final':''));
+    b.disabled = !open;
+    if(i===LEVELS.length-1) b.classList.remove('final');
+    b.setAttribute('aria-label', lv.title + ' at ' + lv.time + ', ' + (stars? stars+' stars':'locked'));
+    var dot = el('span','dot', lv.time);
+    var meta = el('span','stop-meta');
+    meta.appendChild(el('b', null, lv.title));
+    meta.appendChild(el('span', null, stars ? (lv.blurb||'') : (open ? 'ready' : 'locked')));
+    var st = el('span','stars');
+    for(var s=0;s<3;s++){ var i2=el('i'); if(s<stars) i2.className='on'; st.appendChild(i2); }
+    meta.appendChild(st);
+    b.appendChild(dot); b.appendChild(meta);
+    b.addEventListener('click', function(){ if(open) openLevel(lv); });
+    host.appendChild(b);
+  });
+
+  /* the run, as one bigger card at the end of the line */
+  var last = LEVELS[LEVELS.length-1];
+  var fin = host.lastChild;
+  fin.classList.add('final');
+  fin.querySelector('.dot').textContent = last.time;
+
+  $('#goalV').textContent = state.dayDone === todayKey() ? 'done' : 'one station';
+  $('#goalToday').classList.toggle('done', state.dayDone === todayKey());
+  $('#goalGrace').classList.toggle('done', !!state.grace);
+  $('#graceV').textContent = state.grace ? 'ready' : 'used';
+
+  var dock = $('#dock');
+  dock.hidden = false;
+  var next = LEVELS[cur];
+  var all = totalStars() === LEVELS.length*3;
+  $('#cta').textContent = all ? 'All clear · replay the run'
+    : (totalStars() ? 'Continue · ' + next.time + ' ' + next.title : 'Start the run');
+  $('#cta').onclick = function(){ openLevel(LEVELS[currentIndex()]); };
+  syncTop();
+}
+
+/* ---------------- level ---------------- */
+var S = { lv:null, parts:[], i:0, misses:0, elapsed:0, t0:0, running:false, par:60 };
+
+function openLevel(lv){
+  S = {lv:lv, parts:[], i:0, misses:0, elapsed:0, t0:0, running:false, par:60};
+  $('#map').hidden = true; $('#dock').hidden = true; $('#level').hidden = false;
+  $('#lvlName').textContent = lv.time + ' · ' + lv.title;
+  $('#lvlTimer').textContent = '0:00';
+  $('#lvlTimer').classList.remove('over');
+  window.scrollTo(0,0);
+  renderLevel(lv);
+}
+
+function closeLevel(){
+  stopTimer();
+  $('#level').hidden = true; $('#map').hidden = false;
+  renderMap();
+  window.scrollTo(0,0);
+}
+
+function renderLevel(lv){
+  var body = $('#levelBody'); body.innerHTML = '';
+  var intro = el('section','intro');
+  var art = el('div','intro-art');
+  var artIn = el('div','art-in');
+  artIn.appendChild(el('div','sky'));
+  artIn.appendChild(el('div','sun'));
+  var glow = el('div','lampglow'); artIn.appendChild(glow);
+  var dock = el('div','dockart');
+  ['a','b','c'].forEach(function(c){ dock.appendChild(el('div','crate '+c)); });
+  artIn.appendChild(dock);
+  art.appendChild(artIn);
+  intro.appendChild(art);
+
+  var text = el('div','intro-text');
+  var ls = lv.lesson ? lesson(lv.lesson) : null;
+  var blocks = lv.kind ? (lv.intro||[]) : (ls ? ls.teach : []);
+  text.appendChild(el('div','k', lv.time + ' · station ' + (LEVELS.indexOf(lv)+1)));
+  text.appendChild(el('h2', null, lv.title));
+  blocks.forEach(function(b){
+    if(b.h){ var h=el('h3',null,b.h); h.style.cssText='color:var(--ink);font-size:17px;margin:18px 0 6px'; text.appendChild(h); }
+    if(b.p){ var p=el('p'); p.innerHTML=b.p; text.appendChild(p); }
+    if(b.say){ var s=el('div','say'); s.innerHTML=b.say; text.appendChild(s); }
+    if(b.doc){ var d=el('div'); d.innerHTML=b.doc; text.appendChild(d.firstChild); }
+    if(b.why){ var w=el('div','why'); w.innerHTML=b.why; text.appendChild(w); }
+  });
+  if(lv.kind){ text.appendChild(el('p', null, lv.blurb)); }
+  intro.appendChild(text);
+  body.appendChild(intro);
+
+  var board = el('section','board');
+  var bin = el('div','board-in');
+  board.appendChild(bin);
+  body.appendChild(board);
+
+  var skip = el('button','skip','Skip to the questions ↓');
+  skip.addEventListener('click', function(){ board.scrollIntoView({behavior:'smooth',block:'start'}); });
+  text.appendChild(skip);
+
+  if(lv.kind === 'clock') startClock(bin);
+  else if(lv.kind === 'match') startMatch(bin);
+  else if(lv.kind === 'tear') startTear(bin);
+  else {
+    S.parts = ls.checks.map(function(c,i){ return {kind:'q', chk:c, idx:i}; });
+    S.par = S.parts.length * 20;
+    renderPart(bin);
+  }
+  onIntroScroll();
+}
+
+function onIntroScroll(){
+  var intro = $('.intro'); if(!intro) return;
+  var r = intro.getBoundingClientRect();
+  var p = clamp(-r.top / Math.max(1, r.height - window.innerHeight), 0, 1);
+  intro.style.setProperty('--p', p.toFixed(3));
+}
+window.addEventListener('scroll', onIntroScroll, {passive:true});
+
+/* ---------------- timer ---------------- */
+var timerId = null;
+function startTimer(){
+  if(S.running) return;
+  S.running = true; S.t0 = Date.now();
+  timerId = setInterval(function(){
+    var t = S.elapsed + (S.running ? (Date.now()-S.t0) : 0);
+    $('#lvlTimer').textContent = fmt(t);
+    $('#lvlTimer').classList.toggle('over', t > S.par*1000);
+  }, 200);
+}
+function stopTimer(){
+  if(S.running){ S.elapsed += Date.now()-S.t0; S.running = false; }
+  clearInterval(timerId); timerId = null;
+  $('#lvlTimer').textContent = fmt(S.elapsed);
+}
+function fmt(ms){ var s=Math.floor(ms/1000); return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
+
+/* ---------------- board parts ---------------- */
+function pips(n, i, bad){
+  var host = el('div','pips');
+  for(var k=0;k<n;k++){ var x=el('i'); if(k<i) x.className = (bad && bad[k]) ? 'bad':'on'; host.appendChild(x); }
+  return host;
+}
+
+function renderPart(host){
+  host.innerHTML = '';
+  var part = S.parts[S.i];
+  if(!part){ finishLevel(); return; }
+  host.appendChild(pips(S.parts.length, S.i, S.bad));
+  var key = (S.lv.lesson || '') + ':' + part.idx;
+  var ix = IX[key];
+  host.appendChild(el('p','pq', (ix && ix.q) || part.chk.q));
+  var chk = part.chk;
+
+  questionPart(chk, host, function(right, node){
+    stopTimer();
+    if(right){
+      var r = node.getBoundingClientRect();
+      sparks(r.left + 24, r.top + 20, 'var(--green)');
+      buzz(12);
+    } else {
+      S.misses += 1; S.bad = S.bad || {}; S.bad[S.i] = 1;
+      buzz([18,40,18]);
+      host.classList.add('shake');
+      setTimeout(function(){ host.classList.remove('shake'); }, 340);
+    }
+    var ls = S.lv.lesson;
+    if(ls){
+      state.results[ls] = state.results[ls] || {};
+      if(!(part.idx in state.results[ls])) state.results[ls][part.idx] = right ? 1 : 0;
+      if(!right) state.misses[ls + ':' + part.idx] = 1;
+      save();
+    }
+    showFeedback(right, chk.why, function(){
+      S.i += 1;
+      if(S.i >= S.parts.length) finishLevel();
+      else renderPart(host);
+    }, S.i+1 >= S.parts.length ? 'Collect' : 'Continue');
+  }, key);
+  startTimer();
+}
+
+/* ===========================================================
+   INTERACTIONS
+   every station answers its questions by doing something:
+   shifting a lever, sliding a value, dragging cards, flipping
+   switches, typing into blanks, or putting steps in order.
+   =========================================================== */
+
+var IX = {
+/* ---------- lever: w3 The fill rule */
+'w3:0': {t:'lever', q:'At what confidence may history auto-fill a gap on this load?',
+  stops:['60% · new lane','70% · thin match','80% · close','85% · the gate','91% · cited match'],
+  answer:3,
+  why:'The gate trips at 85. Below it the field stays blocking and the chaser asks; at or above it the fill goes out cited — history row MG-2210 on the receipt, not a silent guess.'},
+
+/* ---------- fill: m7 One change at a time */
+'m7:0': {t:'fill', q:'Put the experiment in order: prompt change → ___ → ship.',
+  text:'Prompt change → {} → ship.',
+  accept:[['rerun the golden set','re run the golden set','rerun the golden set and attribute the delta','re run the golden set and attribute the delta']],
+  why:'One change, one full re-run, one attributed delta — then, and only then, a shipping decision.'},
+
+/* ---------- fill: m8 Pin the model */
+'m8:0': {t:'fill', q:'Score dropped 5 points with no changes on your side. First move: ___ the model id and re-baseline.',
+  text:'First move: {} the model id, then re-baseline.',
+  accept:[['pin','pin the model id','pin the exact model','pin the exact model id','pin the exact model id then re baseline']],
+  why:'Pin first, then decide. Check whether the exam moved before you change the student — re-baseline, then touch the prompt.'},
+
+/* ---------- slide: m2 The baseline */
+'m2:0': {t:'slide', q:'Baseline finds 11 of 18 fields. Slide to the model\'s count on this run.',
+  min:11, max:18, step:1, answer:15, tol:0,
+  why:'15 of 18 — the model added 4 fields, and that is the whole case for it on this set. A baseline is a floor with a name.'},
+
+/* ---------- slide: m4 What 90% means */
+'m4:2': {t:'slide', q:'A calibrated 0.90 should be right about ___ of the time.',
+  min:0, max:100, step:1, answer:90, tol:0, kind:'pct',
+  why:'Ninety of a hundred. Calibration is just the claim matching the world — the whole reason confidence is allowed to gate anything.'},
+
+/* ---------- slide: m6 The eleventh RFQ */
+'m6:0': {t:'slide', q:'Perfect on twenty tuned RFQs. Where does the untouched holdout land?',
+  min:0, max:100, step:1, answer:60, tol:0, kind:'pct',
+  why:'The 60 is what a customer would experience; the 100 on the tuned set is what a demo would. The gap between them is the diagnosis.'},
+
+/* ---------- num: w6 Reads, does not price */
+'w6:2': {t:'num', q:'Type the cost before margin: carrier pay $1,886.00 + fuel $239.00.',
+  pre:'$', answer:2125, tol:1, ph:'0.00',
+  why:'$2,125.00 — computed by the engine in TypeScript. The model read the two inputs off rows; the code did the adding.'},
+
+/* ---------- drag: m5 Crying wolf */
+'m5:1': {t:'drag', q:'Every blocking gap sends a chaser to the shipper. Sort the five into CHASER or NO CHASER.',
+  bins:[
+    {label:'CHASER', takes:['pickup date unreadable','origin unreadable','equipment unclear — 53\' van or reefer?']},
+    {label:'NO CHASER', takes:['weight missing — engine prices on weight','special requirements empty']}
+  ],
+  why:'Only the blocking four get chasers: origin, destination, equipment, pickup date. The engine prices on weight and special requirements stay advisory — never chase what pricing does not need.'},
+
+/* ---------- sort: m3 Nineteen of twenty-one */
+'m3:1': {t:'sort', q:'Every miss record must name three things — put them in order.',
+  items:['RFQ id','field name','key value'],
+  why:'Case, field, both values — enough to reproduce, enough to fix, enough to score again next run. A miss list you cannot act on is just a smaller percentage.'},
+
+/* ---------- num: z1 The Run */
+'z1:2': {t:'num', q:'Carrier pay $1,886.00 plus fuel $239.00 — type the cost before margin.',
+  pre:'$', answer:2125, tol:1, ph:'0.00',
+  why:'$2,125.00, computed by the engine in TypeScript. The model read the two inputs off rows; the code did the adding.'},
+'z1:3': {t:'num', q:'Type the gross profit on this quote: $2,480.00 minus $2,125.00.',
+  pre:'$', answer:355, tol:1, ph:'0.00',
+  why:'$355.00 — and the footer can defend it, because no model touched the subtraction.'},
+'z1:4': {t:'num', q:'Type how far this quote sits above the $125.00 floor.',
+  pre:'$', answer:230, tol:1, ph:'0.00',
+  why:'$230.00 above floor. The floor is the last word below which the engine refuses to quote without approval.'}
+};
+
+/* ---------- lever ---------- */
+function wLever(ix, chk, host, done){
+  var n = ix.stops.length, val = 0;
+  var wrap = el('div','leverwrap');
+  var lev = el('div','lever');
+  lev.innerHTML = '<div class="lever-track"></div><div class="lever-fill" id="lvFill"></div>' +
+    '<button class="lever-knob" id="lvKnob" role="slider" aria-label="Your answer" aria-valuemin="1" aria-valuemax="'+n+'" aria-valuenow="1"></button>';
+  wrap.appendChild(lev);
+  var stops = el('div','lever-stops');
+  var btns = [];
+  ix.stops.forEach(function(txt, i){
+    var b = el('button','lstop');
+    b.type = 'button';
+    b.appendChild(el('span','pin'));
+    b.appendChild(el('span', null, txt));
+    b.addEventListener('click', function(){ set(i); });
+    stops.appendChild(b); btns.push(b);
+  });
+  wrap.appendChild(stops);
+  host.appendChild(wrap);
+  var confirm = el('button','cta','Lock it in'); confirm.style.marginTop = '16px';
+  host.appendChild(confirm);
+  confirm.disabled = false;
+
+  function set(i){
+    val = clamp(i, 0, n-1);
+    var pct = n > 1 ? (val/(n-1))*100 : 0;
+    $('#lvKnob', lev).style.left = pct + '%';
+    $('#lvFill', lev).style.width = pct + '%';
+    $('#lvKnob', lev).setAttribute('aria-valuenow', val+1);
+    $('#lvKnob', lev).setAttribute('aria-valuetext', ix.stops[val]);
+    btns.forEach(function(b, k){ b.classList.toggle('sel', k === val); });
+  }
+  set(0);
+
+  var dragging = false;
+  function fromX(x){
+    var r = lev.getBoundingClientRect();
+    var f = clamp((x - r.left) / Math.max(1, r.width), 0, 1);
+    set(Math.round(f * (n-1)));
+  }
+  var knob = $('#lvKnob', lev);
+  knob.addEventListener('pointerdown', function(e){ dragging = true; try{ knob.setPointerCapture(e.pointerId); }catch(err){} fromX(e.clientX); e.preventDefault(); });
+  knob.addEventListener('pointermove', function(e){ if(dragging) fromX(e.clientX); });
+  knob.addEventListener('pointerup', function(){ dragging = false; });
+  lev.addEventListener('click', function(e){ if(e.target === knob || knob.contains(e.target)) return; fromX(e.clientX); });
+  knob.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ set(val-1); e.preventDefault(); }
+    if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){ set(val+1); e.preventDefault(); }
+  });
+
+  confirm.addEventListener('click', function(){
+    confirm.disabled = true;
+    btns.forEach(function(b,k){ if(k === ix.answer) b.classList.add('right'); else if(k === val) b.classList.add('wrong'); });
+    knob.style.pointerEvents = 'none';
+    done(val === ix.answer, confirm, chk);
+  });
+}
+
+/* ---------- drag cards into bins ---------- */
+function wDrag(ix, chk, host, done){
+  var all = [];
+  ix.bins.forEach(function(b, bi){ b.takes.forEach(function(t){ all.push({text:t, bin:bi}); }); });
+  var placed = {};   /* text -> bin index */
+  var sel = null;
+
+  var pool = el('div','chips');
+  var binsHost = el('div','bins');
+  host.appendChild(pool); host.appendChild(binsHost);
+
+  var binEls = ix.bins.map(function(b, bi){
+    var d = el('div','bin');
+    d.dataset.bin = bi;
+    d.appendChild(el('h4', null, b.label));
+    var items = el('div','bin-items');
+    d.appendChild(items);
+    d.tabIndex = 0;
+    d.setAttribute('role','button');
+    d.setAttribute('aria-label','Drop on ' + b.label);
+    d.addEventListener('click', function(e){
+      if(e.target.closest && e.target.closest('.chip2')) return;
+      if(sel == null){ toast('tap a card first'); return; }
+      placed[sel] = bi;
+      sel = null;
+      paint();
+    });
+    d.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); d.click(); } });
+    binsHost.appendChild(d);
+    return d;
+  });
+
+  function paint(){
+    pool.innerHTML = '';
+    all.forEach(function(item){
+      if(placed[item.text] != null) return;
+      var c = el('button','chip2' + (sel === item.text ? ' sel' : ''), item.text);
+      c.type = 'button';
+      c.addEventListener('click', function(){ sel = (sel === item.text) ? null : item.text; paint(); });
+      pool.appendChild(c);
+    });
+    if(!pool.children.length) pool.appendChild(el('span','mono','all placed'));
+    binEls.forEach(function(d, bi){
+      var items = d.querySelector('.bin-items');
+      items.innerHTML = '';
+      all.forEach(function(item){
+        if(placed[item.text] !== bi) return;
+        var c = el('button','chip2 placed', item.text);
+        c.type = 'button';
+        c.addEventListener('click', function(){ delete placed[item.text]; paint(); });
+        items.appendChild(c);
+      });
+    });
+  }
+  paint();
+
+  var confirm = el('button','cta','Lock it in'); confirm.style.marginTop = '16px';
+  host.appendChild(confirm);
+  confirm.addEventListener('click', function(){
+    var unplaced = all.filter(function(i){ return placed[i.text] == null; });
+    if(unplaced.length){ toast(unplaced.length + ' still to place'); return; }
+    confirm.disabled = true;
+    var right = true;
+    ix.bins.forEach(function(b, bi){
+      var ok = all.filter(function(i){ return placed[i.text] === bi; }).every(function(i){ return i.bin === bi; });
+      binEls[bi].classList.add(ok ? 'right' : 'wrong');
+      if(!ok) right = false;
+    });
+    done(right, confirm, chk);
+  });
+}
+
+/* ---------- slider ---------- */
+function wSlide(ix, chk, host, done){
+  var wrap = el('div','slidewrap');
+  var val = el('div','slideval');
+  var range = document.createElement('input');
+  range.type = 'range'; range.className = 'sliderange';
+  range.min = ix.min; range.max = ix.max; range.step = ix.step;
+  range.value = Math.round((ix.min + ix.max)/2);
+  range.setAttribute('aria-label','Your answer');
+  var ends = el('div','slideends');
+  function fmtVal(v){
+    if(ix.kind === 'money') return money(v);
+    if(ix.kind === 'pct') return Math.round(v) + '%';
+    if(ix.kind === 'clock'){
+      var base = 5*60 + Number(v);           /* from 05:00 */
+      var h = Math.floor(base/60), m = base%60;
+      return ('0'+h).slice(-2) + ':' + ('0'+m).slice(-2);
+    }
+    return String(v);
+  }
+  function paint(){ val.textContent = fmtVal(Number(range.value)); }
+  range.addEventListener('input', paint);
+  wrap.appendChild(val); wrap.appendChild(range);
+  if(ix.kind === 'money'){ ends.appendChild(el('span', null, money(ix.min))); ends.appendChild(el('span', null, money(ix.max))); }
+  if(ix.kind === 'pct'){ ends.appendChild(el('span', null, '0%')); ends.appendChild(el('span', null, '100%')); }
+  if(ix.kind === 'clock'){ ends.appendChild(el('span', null, '05:00')); ends.appendChild(el('span', null, '07:00')); }
+  wrap.appendChild(ends);
+  host.appendChild(wrap);
+  paint();
+
+  var confirm = el('button','cta','Lock it in'); confirm.style.marginTop='14px';
+  host.appendChild(confirm);
+  confirm.addEventListener('click', function(){
+    confirm.disabled = true; range.disabled = true;
+    var v = Number(range.value);
+    done(Math.abs(v - ix.answer) <= (ix.tol || 0), confirm, chk);
+  });
+}
+
+/* ---------- switches ---------- */
+function wToggle(ix, chk, host, done){
+  var rows = ix.rows.map(function(r){
+    var b = el('button','srow'); b.type='button';
+    b.appendChild(el('span', null, r[0]));
+    b.appendChild(el('span','sw'));
+    b.dataset.on = 'false';
+    b.addEventListener('click', function(){
+      var on = b.dataset.on !== 'true';
+      b.dataset.on = on ? 'true' : 'false';
+      b.classList.toggle('on', on);
+    });
+    host.appendChild(b);
+    return b;
+  });
+  var confirm = el('button','cta','Lock it in'); confirm.style.marginTop='16px';
+  host.appendChild(confirm);
+  confirm.addEventListener('click', function(){
+    confirm.disabled = true;
+    var right = true;
+    rows.forEach(function(b, i){
+      var on = b.dataset.on === 'true';
+      var ok = on === ix.rows[i][1];
+      b.classList.add(ok ? 'right' : 'wrong');
+      if(!ok) right = false;
+    });
+    done(right, confirm, chk);
+  });
+}
+
+/* ---------- fill the blanks ---------- */
+function wFill(ix, chk, host, done){
+  var parts = ix.text.split('{}');
+  var wrap = el('div','filltext');
+  var inputs = [];
+  parts.forEach(function(txt, i){
+    wrap.appendChild(document.createTextNode(txt));
+    if(i < parts.length - 1){
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.autocomplete = 'off'; inp.setAttribute('aria-label','blank ' + (i+1));
+      inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); confirm.click(); } });
+      wrap.appendChild(inp); inputs.push(inp);
+    }
+  });
+  host.appendChild(wrap);
+  var confirm = el('button','cta','Lock it in'); confirm.style.marginTop='16px';
+  host.appendChild(confirm);
+  setTimeout(function(){ if(inputs[0]) inputs[0].focus(); }, 80);
+
+  confirm.addEventListener('click', function(){
+    confirm.disabled = true;
+    var right = true;
+    inputs.forEach(function(inp, i){
+      var v = inp.value.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+      var ok = ix.accept[i].some(function(a){ return a.toLowerCase() === v; });
+      inp.classList.add(ok ? 'right' : 'wrong');
+      inp.disabled = true;
+      if(!ok) right = false;
+    });
+    done(right, confirm, chk);
+  });
+}
+
+/* ---------- order steps ---------- */
+function wSort(ix, chk, host, done){
+  var placed = [];
+  var slots = el('div','slots');
+  var pool = el('div','chips');
+  function paint(){
+    slots.innerHTML = '';
+    ix.items.forEach(function(_, i){
+      var s = el('div','slot' + (placed[i] != null ? ' filled' : ''));
+      s.appendChild(el('span','num', String(i+1)));
+      if(placed[i] != null){
+        s.appendChild(el('span', null, ix.items[placed[i]]));
+        s.tabIndex = 0;
+        s.setAttribute('role','button');
+        s.setAttribute('aria-label','Remove step ' + (i+1) + ' from the order');
+        s.addEventListener('click', function(){ placed.splice(i,1); paint(); });
+        s.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); s.click(); } });
+      } else {
+        s.appendChild(el('span', null, 'tap a step below'));
+      }
+      slots.appendChild(s);
+    });
+    pool.innerHTML = '';
+    ix.items.forEach(function(txt, i){
+      if(placed.indexOf(i) !== -1) return;
+      var c = el('button','chip2', txt); c.type='button';
+      c.addEventListener('click', function(){ if(placed.length < ix.items.length){ placed.push(i); paint(); } });
+      pool.appendChild(c);
+    });
+    if(!pool.children.length) pool.appendChild(el('span','mono','all placed'));
+  }
+  host.appendChild(slots); host.appendChild(pool);
+  paint();
+  var confirm = el('button','cta','Lock it in'); confirm.style.marginTop='16px';
+  host.appendChild(confirm);
+  confirm.addEventListener('click', function(){
+    if(placed.length < ix.items.length){ toast('place every step'); return; }
+    confirm.disabled = true;
+    var right = placed.every(function(v, i){ return v === i; });
+    $$('.slot', slots).forEach(function(s, i){ s.classList.add(placed[i] === i ? 'right':'wrong'); });
+    done(right, confirm, chk);
+  });
+}
+
+/* the question widget, shared by the board and the tray */
+function questionPart(chk, host, onAnswer, key){
+  if(key && host && host.dataset) host.dataset.qkey = key;
+  var ix = key ? IX[key] : null;
+  if(ix){
+    if(ix.t === 'lever') return wLever(ix, chk, host, onAnswer);
+    if(ix.t === 'drag')  return wDrag(ix, chk, host, onAnswer);
+    if(ix.t === 'slide') return wSlide(ix, chk, host, onAnswer);
+    if(ix.t === 'toggle')return wToggle(ix, chk, host, onAnswer);
+    if(ix.t === 'fill')  return wFill(ix, chk, host, onAnswer);
+    if(ix.t === 'sort')  return wSort(ix, chk, host, onAnswer);
+    if(ix.t === 'num'){
+      chk = {t:'num', q:ix.q, pre:ix.pre, answer:ix.answer, tol:ix.tol, ph:ix.ph, why:chk.why};
+    }
+  }
+  QPART(chk, host, onAnswer);
+}
+
+function QPART(chk, host, onAnswer){
+  var wrap = el('div','opts');
+  if(chk.t === 'pick' || chk.t === 'fix'){
+    var items = chk.t==='pick' ? chk.options : chk.lines;
+    var okIdx = chk.t==='pick' ? chk.ok : chk.bad;
+    items.forEach(function(txt, idx){
+      var b = el('button','opt'); b.type='button';
+      var ltr = el('span','ltr', chk.t==='pick' ? 'ABCD'[idx] : String(idx+1));
+      b.appendChild(ltr);
+      var sp = el('span', null, txt); b.appendChild(sp);
+      b.addEventListener('click', function(){
+        if(wrap.dataset.lock) return; wrap.dataset.lock='1';
+        $$('.opt', wrap).forEach(function(o, oi){
+          o.disabled = true;
+          if(oi === okIdx) o.classList.add('right');
+          else if(oi === idx) o.classList.add('wrong');
+          else o.classList.add('dim');
+        });
+        onAnswer(idx === okIdx, b, chk);
+      });
+      wrap.appendChild(b);
+    });
+    host.appendChild(wrap);
+  } else if(chk.t === 'num'){
+    var row = el('div','numrow');
+    if(chk.pre) row.appendChild(el('span','pre', chk.pre));
+    var inp = document.createElement('input');
+    inp.className='inp'; inp.type='text'; inp.inputMode='decimal'; inp.placeholder=chk.ph||'0.00';
+    inp.setAttribute('aria-label','Your answer');
+    row.appendChild(inp);
+    var sub = el('button','cta','Check'); sub.style.width='auto'; sub.style.padding='0 18px'; sub.style.boxShadow='none';
+    row.appendChild(sub);
+    var go = function(){
+      if(row.dataset.lock) return;
+      var v = parseFloat(String(inp.value).replace(/[^0-9.\-]/g,''));
+      if(isNaN(v)){ inp.focus(); toast('a number, please'); return; }
+      row.dataset.lock='1'; inp.disabled = true; sub.disabled = true;
+      var tol = chk.tol != null ? chk.tol : 0.005;
+      var right = Math.abs(v-chk.answer) <= tol;
+      inp.classList.add(right?'right':'wrong');
+      onAnswer(right, inp, chk);
+    };
+    sub.addEventListener('click', go);
+    inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); go(); } });
+    host.appendChild(row);
+    setTimeout(function(){ inp.focus(); }, 60);
+  }
+}
+
+/* ---------------- feedback sheet ---------------- */
+var fbNext = null;
+function showFeedback(right, why, onNext, label){
+  stopTimer();
+  var fb = $('#fb');
+  fb.className = 'fb ' + (right?'good':'bad');
+  $('#fbH').textContent = right ? 'Right.' : 'Not quite.';
+  $('#fbP').innerHTML = why;
+  $('#fbGo').textContent = label || 'Continue';
+  fbNext = onNext;
+  setTimeout(function(){ fb.classList.add('up'); }, 16);
+  announce((right?'Correct. ':'Incorrect. ') + why.replace(/<[^>]+>/g,''));
+}
+$('#fbGo').addEventListener('click', function(){
+  $('#fb').classList.remove('up');
+  var f = fbNext; fbNext = null;
+  if(f) setTimeout(f, 120);
+});
+
+/* ---------------- finish ---------------- */
+function starsFor(misses, elapsedMs, parSeconds){
+  var s = misses === 0 ? 3 : (misses === 1 ? 2 : 1);
+  if(elapsedMs > parSeconds*1000) s -= 1;
+  return Math.max(1, s);
+}
+
+function finishLevel(){
+  stopTimer();
+  var lv = S.lv;
+  var parts = S.parts.length || 1;
+  var stars = S.kindStars != null ? S.kindStars : starsFor(S.misses, S.elapsed, S.par);
+  var prev = state.stars[lv.id] || 0;
+  if(stars > prev) state.stars[lv.id] = stars;
+  state.plays += 1;
+
+  var xp = parts*10 + (3-stars)*0 - S.misses*4 + 15 + (stars===3?10:0);
+  xp = Math.max(10, xp);
+  state.xp += xp;
+
+  var st = touchStreak();
+  save();
+  paintResult(lv, stars, xp, st);
+}
+
+var HEADLINES = {
+  3: ['Clean sheet.','Every field typed.','That is the number.','Nobody had to call.'],
+  2: ['Typed.','Close enough.','Typed, with a scratch.'],
+  1: ['Shipped.','The RFQ went out.','Done, barely.']
+};
+function paintResult(lv, stars, xp, st){
+  var res = $('#result');
+  var hs = $$('#bigstars i');
+  hs.forEach(function(h){ h.classList.remove('on'); });
+  hs.forEach(function(h, i){ setTimeout(function(){ if(i<stars) h.classList.add('on'); }, 180 + i*160); });
+
+  var list = HEADLINES[stars];
+  $('#resTitle').textContent = list[(LEVELS.indexOf(lv)) % list.length];
+  $('#resKicker').textContent = lv.time + ' · ' + lv.title + ' cleared';
+  var sub;
+  if(stars === 3) sub = 'Every answer right and inside the clock.';
+  else if(S.misses > 0 && S.elapsed > S.par*1000) sub = S.misses + ' miss and over the clock. Run it again for a clean star.';
+  else if(S.misses > 0) sub = S.misses === 1 ? 'One miss. One star short of clean.' : S.misses + ' misses. The tray has them.';
+  else sub = 'All correct, but over the clock. Clean and quick gets three.';
+  $('#resSub').textContent = sub;
+  $('#resMeta').innerHTML = '<span><b>' + fmt(S.elapsed) + '</b> of ' + fmt(S.par*1000) + ' par</span><span><b>' + S.misses + '</b> missed</span><span><b>+' + xp + '</b> xp</span>';
+
+  var idx = LEVELS.indexOf(lv);
+  $('#resNext').textContent = idx < LEVELS.length-1 ? 'Next · ' + LEVELS[idx+1].title : 'Back to the map';
+  res.classList.add('show');
+  buzz(stars===3 ? [14,50,14,50,14] : 14);
+
+  $('#resNext').onclick = function(){
+    res.classList.remove('show');
+    if(idx < LEVELS.length-1) openLevel(LEVELS[idx+1]);
+    else closeLevel();
+  };
+  $('#resAgain').onclick = function(){ res.classList.remove('show'); openLevel(lv); };
+  $('#resMap').onclick = function(){ res.classList.remove('show'); closeLevel(); };
+  if(st.changed){
+    toast(st.grace ? 'streak ' + state.streak + ' · grace day used' : 'streak ' + state.streak);
+  }
+  save(); syncTop();
+  announce('Level complete, ' + stars + ' stars.');
+}
+
+/* ===========================================================
+   set pieces
+   =========================================================== */
+function startClock(host){
+  host.innerHTML = '';
+  S.parts = [{kind:'clock'}];
+  S.par = 45;
+  var conf = 62; /* history match score — below the gate */
+
+  host.appendChild(pips(1, 0));
+
+  var piece = el('div','setpiece');
+  var read = el('div','readout');
+  read.innerHTML = '<div class="t" id="ckOut">62%</div><div class="s">history match score</div><div class="m" id="ckMoney">blocked</div><div><span class="capped" id="ckCap">auto-fill · cite MG-2210</span></div>';
+  piece.appendChild(read);
+
+  var track = el('div','track');
+  track.innerHTML = '<div class="tl"></div><div class="free" style="left:0;width:85%"></div><div class="fill" id="ckFill"></div><div class="capmark" style="left:85%"></div>' +
+    '<button class="handle" id="ckHandle" role="slider" aria-label="History match score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" style="left:62%"><i></i><b id="ckTip">62%</b></button>' +
+    '<div class="ticks"><span>0%</span><span>50%</span><span>100%</span></div>';
+  piece.appendChild(track);
+
+  var note = el('div','mono','');
+  note.style.cssText = 'font-size:12px;color:var(--muted);display:flex;justify-content:space-between;margin-top:10px';
+  note.innerHTML = '<span id="ckPast">23 points below the gate</span><span>history row: MG-2210 · 0.91</span>';
+  piece.appendChild(note);
+
+  var confirm = el('button','cta','Lock it in'); confirm.style.marginTop='16px';
+  piece.appendChild(confirm);
+  host.appendChild(piece);
+
+  function gateCalc(c){ return {filled: c >= 85}; }
+  function paint(){
+    var g = gateCalc(conf), pct = conf;
+    $('#ckHandle').style.left = pct+'%';
+    $('#ckTip').textContent = conf+'%';
+    $('#ckOut').textContent = conf+'%';
+    $('#ckMoney').textContent = g.filled ? 'auto-fill' : 'blocked';
+    $('#ckCap').classList.toggle('on', g.filled);
+    $('#ckPast').textContent = g.filled ? (conf-85)+' points above the gate' : (85-conf)+' points below the gate';
+    var f=$('#ckFill'); f.style.width = Math.max(0, pct)+'%';
+    f.classList.toggle('capped', g.filled);
+    $('#ckHandle').setAttribute('aria-valuenow', conf);
+  }
+  function setFromX(x){
+    var r = track.getBoundingClientRect();
+    conf = Math.round(clamp((x-r.left)/r.width,0,1)*100);
+    paint();
+  }
+  var dragging=false;
+  $('#ckHandle').addEventListener('pointerdown', function(e){ dragging=true; try{this.setPointerCapture(e.pointerId);}catch(err){} setFromX(e.clientX); e.preventDefault(); });
+  $('#ckHandle').addEventListener('pointermove', function(e){ if(dragging) setFromX(e.clientX); });
+  $('#ckHandle').addEventListener('pointerup', function(e){ dragging=false; });
+  track.addEventListener('click', function(e){ if(e.target.closest('.handle')) return; setFromX(e.clientX); });
+  $('#ckHandle').addEventListener('keydown', function(e){
+    if(e.key==='ArrowLeft'||e.key==='ArrowDown'){ conf=clamp(conf-1,0,100); paint(); e.preventDefault(); }
+    if(e.key==='ArrowRight'||e.key==='ArrowUp'){ conf=clamp(conf+1,0,100); paint(); e.preventDefault(); }
+  });
+  paint();
+  startTimer();
+
+  confirm.addEventListener('click', function(){
+    stopTimer();
+    if(gateCalc(conf).filled){
+      S.misses = 0; S.kindStars = starsFor(0, S.elapsed, S.par);
+      showFeedback(true, 'The gate tripped at <b>85%</b> — you dragged it to '+conf+'%. The fill goes out with its citation (history row MG-2210 on the receipt) and the chaser never sends. Below the line the field stays blocking: that is the whole gate.', function(){ finishLevel(); }, 'Collect');
+      sparks(window.innerWidth/2, window.innerHeight/2, 'var(--amber)'); buzz(14);
+    } else {
+      S.misses = 1; S.kindStars = 1;
+      showFeedback(false, 'This match is <b>'+conf+'%</b> — '+(85-conf)+' points below the gate. The field stays blocking and the chaser asks the shipper. Drag to 85% or higher and watch the fill light up.', function(){ S.kindStars=null; startClock(host); }, 'Try again');
+    }
+  });
+}
+
+function startMatch(host){
+  host.innerHTML = '';
+  S.parts = [{kind:'match'}];
+  S.par = 40;
+  host.appendChild(pips(1,0));
+
+  var piece = el('div','setpiece');
+  var grid = el('div','match3');
+  var cols = [
+    {h:'prompt v3.2 · the rule', rows:[['rfq','RFQ-4819'],['gate','fill at 85%'],['source','cite the row'],['confidence','0.85 or up']]},
+    {h:'schema · RfqDraft',      rows:[['rfq','RFQ-4819'],['gate','min 0.85'],['source','enum row id'],['confidence','number 0–1']]},
+    {h:'gemini · the output',    rows:[['rfq','RFQ-4819'],['gate','85%'],['source','MG-2210'],['confidence','0.62']]}
+  ];
+  var keys = ['rfq','gate','src','conf'];
+  cols.forEach(function(c, ci){
+    var col = el('div','mcol');
+    col.appendChild(el('div','mh', c.h));
+    c.rows.forEach(function(r, ri){
+      var row = el('div','mrowx' + '');
+      row.dataset.k = keys[ri];
+      row.innerHTML = '<span>'+r[0]+'</span><span><b>'+r[1]+'</b></span>';
+      col.appendChild(row);
+    });
+    grid.appendChild(col);
+  });
+  piece.appendChild(grid);
+
+  var run = el('button','cta','Align the three columns'); run.style.marginTop='16px';
+  piece.appendChild(run);
+
+  var ask = el('div'); ask.style.marginTop = '16px'; piece.appendChild(ask);
+  host.appendChild(piece);
+  startTimer();
+
+  run.addEventListener('click', function(){
+    run.disabled = true; run.textContent = 'Aligning…';
+    keys.forEach(function(k, i){
+      setTimeout(function(){
+        $$('#levelBody .mrowx').forEach(function(r){
+          if(r.dataset.k !== k) return;
+          r.classList.add('on');
+          r.classList.add(k==='conf' ? 'no' : 'ok');
+        });
+      }, 300*i);
+    });
+    setTimeout(function(){
+      run.textContent = 'Aligned';
+      stopTimer();
+      ask.appendChild(el('p','pq','Three columns, one field that refuses to line up. Shift the lever to it.'));
+      wLever({stops:['confidence · claims 0.62','rfq id · RFQ-4819','gate rule · 85%','source row · MG-2210'], answer:0}, {why:''}, ask, function(right, node){
+        S.misses = right ? 0 : 1;
+        S.kindStars = starsFor(S.misses, S.elapsed, S.par);
+        if(right){ sparks(node.getBoundingClientRect().left+30, node.getBoundingClientRect().top+20, 'var(--green)'); buzz(12); }
+        showFeedback(right,
+          right ? 'Three agree, one refuses — and the refusal is the safety. Confidence claims 0.62 against the 85% gate: below the line the field stays blocking and the chaser asks. The gate is doing its job in plain sight.'
+                : 'That one lines up. The refusal is confidence: the output claims 0.62, the gate wants 0.85, and below the gate nothing auto-fills — no citation, no fill, no price.',
+          function(){ finishLevel(); }, 'Collect');
+      });
+    }, 300*keys.length + 250);
+  });
+}
+
+function startTear(host){
+  host.innerHTML = '';
+  S.parts = [{kind:'tear'}];
+  S.par = 30;
+  host.appendChild(pips(1,0));
+
+  var piece = el('div','setpiece');
+  var inv = el('div','inv');
+  inv.innerHTML = '<div class="ih"><b>Draft quote · RFQ-4819</b><span>rules v3.2</span></div>' +
+    '<div class="invline" data-i="1"><span>Rules cost + margin, carrier pay and fuel · $2,480.00</span><button class="x" data-tear="1">tear</button></div>' +
+    '<div class="invline" data-i="2"><span>AI risk buffer · $45.00</span><button class="x" data-tear="2">tear</button></div>' +
+    '<div class="total"><span>you would quote</span><span id="tkTotal">$2,525.00</span></div>';
+  piece.appendChild(inv);
+  host.appendChild(piece);
+  startTimer();
+
+  var settled = false;
+  $$('.invline .x', inv).forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(settled) return;
+      var line = btn.dataset.tear;
+      var row = btn.closest('.invline');
+      if(row.classList.contains('torn')) return;
+      row.classList.add('torn');
+      stopTimer();
+      if(line === '2'){
+        settled = true;
+        S.misses = 0; S.kindStars = starsFor(0, S.elapsed, S.par);
+        $('#tkTotal').textContent = '$2,480.00';
+        sparks(btn.getBoundingClientRect().left, btn.getBoundingClientRect().top, 'var(--green)'); buzz(12);
+        showFeedback(true, 'Torn <b>$45.00</b>. The quote stands at $2,480.00 — carrier pay, fuel, and margin from rules v3.2, nothing the model invented. The footer can defend every cent of it.', function(){ finishLevel(); }, 'Collect');
+      } else {
+        settled = true;
+        S.misses = 1; S.kindStars = 1;
+        $('#tkTotal').textContent = '$45.00';
+        showFeedback(false, 'That was the engine\'s own arithmetic — $2,480.00 from carrier pay, fuel, and margin. Tearing it starts an argument with rules v3.2, and you kept the line that was never in the rules. The line to tear is the AI risk buffer.', function(){ finishLevel(); }, 'Collect');
+      }
+    });
+  });
+}
+
+/* ===========================================================
+   the file: stations, tray, report
+   =========================================================== */
+function openSheet(tab){
+  $('#sheet').classList.add('open');
+  $$('.tab').forEach(function(t){ t.classList.toggle('on', t.dataset.tab === (tab||'stations')); });
+  drawSheet(tab||'stations');
+}
+function closeSheet(){ $('#sheet').classList.remove('open'); }
+$('#fileBtn').addEventListener('click', function(){ openSheet('stations'); });
+$('#sheetClose').addEventListener('click', closeSheet);
+$('#sheet').addEventListener('click', function(e){ if(e.target === this) closeSheet(); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); });
+$$('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    $$('.tab').forEach(function(x){ x.classList.remove('on'); });
+    t.classList.add('on');
+    drawSheet(t.dataset.tab);
+  });
+});
+
+function drawSheet(tab){
+  var body = $('#sheetBody');
+  body.innerHTML = '';
+  $('#trayN').textContent = Object.keys(state.misses).length || '';
+
+  if(tab === 'tray') return drawTray(body);
+  if(tab === 'report') return drawReport(body);
+
+  LEVELS.forEach(function(lv, i){
+    var stars = state.stars[lv.id] || 0;
+    var open = unlockedAt(i);
+    var row = el('div','row');
+    row.appendChild(el('span','s', lv.time));
+    var mid = el('span');
+    mid.innerHTML = '<b style="color:var(--ink)">' + lv.title + '</b>';
+    row.appendChild(mid);
+    var st = el('span','stars');
+    for(var k=0;k<3;k++){ var si=el('i'); if(k<stars) si.className='on'; st.appendChild(si); }
+    st.style.marginLeft = 'auto';
+    row.appendChild(st);
+    var b = el('button','iconbtn', open ? '▶' : '·');
+    b.style.cssText = 'width:34px;height:34px;font-size:11px;margin-left:8px';
+    b.disabled = !open;
+    b.addEventListener('click', function(){ closeSheet(); openLevel(lv); });
+    row.appendChild(b);
+    body.appendChild(row);
+  });
+  body.appendChild(el('p', null, 'Every station can be replayed for a cleaner three stars. Practice costs nothing.')).style.cssText =
+    'color:var(--muted);font-size:12.5px;margin-top:14px';
+}
+
+function drawTray(body){
+  var keys = Object.keys(state.misses);
+  if(!keys.length){
+    body.appendChild(el('p', null, 'The tray is empty. Nothing you have answered is still unsettled.')).style.cssText='color:var(--muted);font-size:14px';
+    return;
+  }
+  keys.forEach(function(k){
+    var parts = k.split(':'), ls = lesson(parts[0]);
+    if(!ls) return;
+    var chk = ls.checks[parseInt(parts[1],10)];
+    if(!chk) return;
+    var row = el('div','row');
+    row.appendChild(el('span','s', ls.id.toUpperCase()));
+    var mid = el('span'); mid.textContent = chk.q; mid.style.cssText='font-size:13.5px;color:var(--ink2);max-width:70%';
+    row.appendChild(mid);
+    var b = el('button','iconbtn','▶');
+    b.style.cssText='width:34px;height:34px;font-size:11px;margin-left:auto';
+    b.addEventListener('click', function(){ trayQuestion(body, k, chk, ls); });
+    row.appendChild(b);
+    body.appendChild(row);
+  });
+}
+
+function trayQuestion(body, key, chk, ls){
+  body.innerHTML = '';
+  var back = el('button','tab','← back');
+  back.addEventListener('click', function(){ drawSheet('tray'); });
+  body.appendChild(back);
+  var host = el('div'); host.style.marginTop = '14px'; body.appendChild(host);
+  var ix = IX[key];
+  host.appendChild(el('p','pq', (ix && ix.q) || chk.q));
+  questionPart(chk, host, function(right, node){
+    if(right){
+      delete state.misses[key];
+      state.xp += 6;
+      save(); syncTop();
+      sparks(node.getBoundingClientRect().left+20, node.getBoundingClientRect().top+16, 'var(--green)');
+      buzz(12);
+    }
+    var box = el('div','miss');
+    box.style.borderLeftColor = right ? 'var(--green)' : 'var(--coral)';
+    box.innerHTML = '<b>' + (right ? 'Cleared.' : 'Still open.') + '</b><div>' + chk.why + '</div>';
+    host.appendChild(box);
+    var again = el('button','tab', right ? 'Back to the tray' : 'Try it later');
+    again.style.marginTop = '12px';
+    again.addEventListener('click', function(){ drawSheet('tray'); });
+    host.appendChild(again);
+  }, key);
+}
+
+function drawReport(body){
+  var cleared = Object.keys(state.stars).length;
+  var attempted = 0, right = 0;
+  COURSE.forEach(function(l){
+    var r = state.results[l.id] || {};
+    Object.keys(r).forEach(function(k){ attempted++; if(r[k]===1) right++; });
+  });
+  var rows = [
+    ['Experience', state.xp + ' xp'],
+    ['Stations cleared', cleared + ' of ' + LEVELS.length],
+    ['Stars', totalStars() + ' of ' + (LEVELS.length*3)],
+    ['Best streak', state.best + ' days'],
+    ['First-try accuracy', attempted ? Math.round(right/attempted*100) + '% (' + right + '/' + attempted + ')' : 'not started'],
+    ['In the tray', Object.keys(state.misses).length],
+    ['Times played', state.plays]
+  ];
+  rows.forEach(function(r){
+    var d = el('div','row');
+    d.appendChild(el('span', null, r[0]));
+    var v = el('span','v', r[1]); d.appendChild(v);
+    body.appendChild(d);
+  });
+  var note = el('p', null, 'Three stars means every answer right and inside the par time. Two means one of those slipped. One means it is finished and worth another run.');
+  note.style.cssText = 'color:var(--muted);font-size:12.5px;margin-top:16px';
+  body.appendChild(note);
+}
+
+/* ===========================================================
+   boot
+   =========================================================== */
+$('#backBtn').addEventListener('click', closeLevel);
+window.addEventListener('resize', onIntroScroll);
+
+(function boot(){
+  if(!state.streak){
+    /* first visit: the streak starts with the first station, not with the page load */
+    syncTop();
+  }
+  renderMap();
+  syncTop();
+  announce('The loop. ' + LEVELS.length + ' stations.');
+})();
+</script>
+</body>
+</html>
+

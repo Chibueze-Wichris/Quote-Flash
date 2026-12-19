@@ -716,6 +716,9 @@ export function ProductLanding() {
             <a href="#faq" className="hover:text-lp-fg transition-colors duration-state-change">
               FAQ
             </a>
+            <Link href="/loop" className="hover:text-lp-fg transition-colors duration-state-change">
+              The Loop
+            </Link>
             <Link href="/sign-up" className="hover:text-lp-fg transition-colors duration-state-change">
               CSV Import
             </Link>
