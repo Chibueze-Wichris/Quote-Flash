@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "contract": "src/lib/contracts/rfq.ts",
+  "scoring": "exact match per field; report n of m plus miss list",
+  "cases": [
+    {
+      "id": "RFQ-4819",
+      "split": "dev",
+      "email": "Need a reefer out of 60609 to 75201, 22 pallets around 42,500 lbs, frozen at -10F. Pickup Friday the 20th. Driver assist at both ends please — Midwest Cold Storage.",
+      "expected": {
+        "origin": "Chicago, IL 60609",
+        "destination": "Dallas, TX 75201",
+        "equipment": "53' Reefer",
+        "pickup_date": "2026-03-20",
+        "weight_lbs": 42500,
+        "pallets": 22,
+        "special_requirements": "frozen -10F, driver assist both ends"
+      }
+    },
+    {
+      "id": "RFQ-4902",
+      "split": "dev",
+      "email": "Atlanta 30318 to Newark 07102 dry van, 18 pallets 39,800 lbs, pickup 03/24 before noon. Nothing special. — Palmetto Foods",
+      "expected": {
+        "origin": "Atlanta, GA 30318",
+        "destination": "Newark, NJ 07102",
+        "equipment": "53' Dry Van",
+        "pickup_date": "2026-03-24",
+        "weight_lbs": 39800,
+        "pallets": 18,
+        "special_requirements": null
+      }
+    },
+    {
+      "id": "RFQ-4917",
+      "split": "dev",
+      "email": "LA 90021 -> Phoenix 85043, 2 reefer trailers needed 3/26, roughly 41k lbs each. Temp 35F. Call Ray if questions.",
+      "expected": {
+        "origin": "Los Angeles, CA 90021",
+        "destination": "Phoenix, AZ 85043",
+        "equipment": "53' Reefer",
+        "pickup_date": "2026-03-26",
+        "weight_lbs": 41000,
+        "pallets": null,
+        "special_requirements": "35F"
+      }
+    },
+    {
+      "id": "RFQ-4933",
+      "split": "dev",
+      "email": "Quote pls: Houston 77032 to Kansas City 64161. Flatbed, 24,600 lbs of pipe, 12 steel coils. Pickup 03/24. — Red River Steel",
+      "expected": {
+        "origin": "Houston, TX 77032",
+        "destination": "Kansas City, MO 64161",
+        "equipment": "48' Flatbed",
+        "pickup_date": "2026-03-24",
+        "weight_lbs": 24600,
+        "pallets": null,
+        "special_requirements": "12 steel coils, pipe"
+      }
+    },
+    {
+      "id": "RFQ-4958",
+      "split": "dev",
+      "email": "Chicagoland to the Valley, reefer, frozen goods. Pallets 26, weight around 44k. Need it on the dock Thursday AM. Liftgate at delivery. — Sunrise Logistics",
+      "expected": {
+        "origin": null,
+        "destination": null,
+        "equipment": "53' Reefer",
+        "pickup_date": null,
+        "weight_lbs": 44000,
+        "pallets": 26,
+        "special_requirements": "frozen goods, liftgate at delivery, Thursday AM dock"
+      }
+    },
+    {
+      "id": "RFQ-4971",
+      "split": "holdout",
+      "email": "Seattle 98134 to Denver 80239, dry van 53, 20 pallets 40,200 lbs, pickup 4/2. Appointment delivery 8-12. Nothing else. — Cascadia Freight",
+      "expected": {
+        "origin": "Seattle, WA 98134",
+        "destination": "Denver, CO 80239",
+        "equipment": "53' Dry Van",
+        "pickup_date": "2026-04-02",
+        "weight_lbs": 40200,
+        "pallets": 20,
+        "special_requirements": "appointment delivery 8-12"
+      }
+    },
+    {
+      "id": "RFQ-4984",
+      "split": "holdout",
+      "email": "Need trucks: Miami 33178 to Orlando 32809, reefer, produce season. 16 pallets, about 38,500 lbs. First available this week. Temp 35, dual probe. — Everglades Produce",
+      "expected": {
+        "origin": "Miami, FL 33178",
+        "destination": "Orlando, FL 32809",
+        "equipment": "53' Reefer",
+        "pickup_date": null,
+        "weight_lbs": 38500,
+        "pallets": 16,
+        "special_requirements": "35F dual probe, produce"
+      }
+    }
+  ]
+}
